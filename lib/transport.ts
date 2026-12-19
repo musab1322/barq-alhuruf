@@ -1,10 +1,9 @@
 "use client";
-import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
 import type { Msg } from "./types";
 
 /**
  * طبقة الاتصال اللحظي.
- * - الإنتاج: Supabase Realtime (Broadcast للرسائل + Presence لمعرفة المتصلين).
+ * - الإنتاج: WebSocket إلى خادم اللعبة نفسه (server.mjs) على المسار /ws: بث الرسائل + قائمة المتصلين.
  * - التجربة المحلية (?local=1): BroadcastChannel بين تبويبات نفس المتصفح.
  */
 
@@ -21,43 +20,91 @@ export interface Handlers {
   onStatus?(s: string): void;
 }
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://townyhytnscdupxrtflv.supabase.co";
-const SUPABASE_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvd255aHl0bnNjZHVweHJ0Zmx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyODI1OTgsImV4cCI6MjExMDg1ODU5OH0.qlEYvCRdC7G5KGMDXdl1DJkbuBYvKMr-lUFsAQBBP9A";
+/** عنوان خادم الغرف. افتراضياً نفس الموقع على المسار /ws (الخادم في server.mjs). */
+function wsUrl(): string {
+  const env = process.env.NEXT_PUBLIC_WS_URL;
+  if (env) return env;
+  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
+}
 
 export function connect(room: string, myId: string, h: Handlers, local: boolean): Transport {
   if (local) return localTransport(room, myId, h);
 
-  const client = createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 30 } } });
-  const ch: RealtimeChannel = client.channel(`insan-${encodeURIComponent(room)}`, {
-    config: { broadcast: { self: false, ack: false }, presence: { key: myId } },
-  });
-  ch.on("broadcast", { event: "m" }, ({ payload }) => {
-    if (payload?.msg) h.onMsg(payload.msg as Msg, payload.from);
-  });
-  ch.on("presence", { event: "sync" }, () => {
-    const ids = Object.keys(ch.presenceState());
-    if (!ids.includes(myId)) ids.push(myId);
-    h.onPresence(ids);
-  });
+  let ws: WebSocket | null = null;
+  let closed = false;
   let ready = false;
-  ch.subscribe((status) => {
-    h.onStatus?.(status);
-    if (status === "SUBSCRIBED") {
-      ch.track({ at: Date.now() });
-      if (!ready) {
-        ready = true;
-        h.onReady();
-      } else h.onReconnect?.();
-    }
-  });
+  let joined = false;
+  let attempt = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const queue: string[] = [];
+
+  const open = () => {
+    if (closed) return;
+    const sock = new WebSocket(wsUrl());
+    ws = sock;
+    joined = false;
+    sock.onopen = () => {
+      sock.send(JSON.stringify({ t: "join", room: `insan-${room}`, id: myId }));
+    };
+    sock.onmessage = (e) => {
+      let m: { t: string; msg?: Msg; from?: string; ids?: string[] };
+      try {
+        m = JSON.parse(e.data);
+      } catch {
+        return;
+      }
+      if (m.t === "ready") {
+        attempt = 0;
+        joined = true;
+        h.onStatus?.("SUBSCRIBED");
+        while (queue.length) sock.send(queue.shift()!);
+        if (!ready) {
+          ready = true;
+          h.onReady();
+        } else h.onReconnect?.();
+      } else if (m.t === "presence" && m.ids) {
+        const ids = [...m.ids];
+        if (!ids.includes(myId)) ids.push(myId);
+        h.onPresence(ids);
+      } else if (m.t === "m" && m.msg) h.onMsg(m.msg, m.from || "");
+    };
+    sock.onclose = () => {
+      if (ws === sock) {
+        ws = null;
+        joined = false;
+      }
+      if (closed) return;
+      h.onStatus?.(attempt >= 1 ? "CHANNEL_ERROR" : "CLOSED");
+      const delay = Math.min(8000, 500 * 2 ** attempt++);
+      timer = setTimeout(open, delay);
+    };
+    sock.onerror = () => sock.close();
+  };
+
+  // ارجع للاتصال فوراً لما يرجع الجوال من الخلفية أو يرجع النت
+  const wake = () => {
+    if (closed || (ws && ws.readyState <= 1)) return;
+    if (timer) clearTimeout(timer);
+    attempt = 0;
+    open();
+  };
+  const onVis = () => document.visibilityState === "visible" && wake();
+  window.addEventListener("online", wake);
+  document.addEventListener("visibilitychange", onVis);
+
+  open();
   return {
     send(msg) {
-      ch.send({ type: "broadcast", event: "m", payload: { msg, from: myId } });
+      const data = JSON.stringify({ t: "m", msg });
+      if (ws && joined && ws.readyState === 1) ws.send(data);
+      else if (queue.length < 50) queue.push(data);
     },
     close() {
-      client.removeChannel(ch);
+      closed = true;
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("online", wake);
+      document.removeEventListener("visibilitychange", onVis);
+      ws?.close();
     },
   };
 }
