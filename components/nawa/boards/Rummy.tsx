@@ -3,6 +3,7 @@ import { ArrowDownWideNarrow, Check, Layers, Palette, Plus, Undo2 } from "lucide
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkPlay, isJoker, readSet } from "@/games/rummy.mjs";
 import type { BoardProps } from "@/lib/nawa/types";
+import { dir, t } from "@/lib/nawa/i18n";
 
 interface View {
   table: string[][];
@@ -24,7 +25,7 @@ const INK: Record<string, string> = { r: "#d5303a", b: "#1f63c9", k: "#1c1b22", 
 const NAME: Record<string, string> = { r: "أحمر", b: "أزرق", k: "أسود", y: "برتقالي" };
 const COLORS = "rbky";
 const num = (t: string) => (isJoker(t) ? 99 : parseInt(t.slice(1), 10));
-const label = (t: string) => (isJoker(t) ? "جوكر" : `${num(t)} ${NAME[t[0]]}`);
+const label = (x: string) => (isJoker(x) ? t("جوكر") : `${num(x)} ${t(NAME[x[0]])}`);
 const sorted = (h: string[], by: Sort) => {
   const c = (t: string) => (isJoker(t) ? 9 : COLORS.indexOf(t[0]));
   return [...h].sort((a, b) => (by === "color" ? c(a) - c(b) || num(a) - num(b) : num(a) - num(b) || c(a) - c(b)));
@@ -169,7 +170,7 @@ export default function Rummy({ view, room, my, act }: BoardProps<View>) {
   const over = room.phase === "over";
   return (
     <div className="space-y-3">
-      <div className="min-h-52 rounded-3xl bg-felt-800 p-3 sm:p-4" aria-label="الطاولة">
+      <div className="min-h-52 rounded-3xl bg-raise p-3 sm:p-4" aria-label={t("الطاولة")}>
         <div className="flex flex-wrap items-start gap-x-3 gap-y-3" dir="ltr">
           {d.table.map((s, i) => {
             const good = !!readSet(s);
@@ -190,41 +191,41 @@ export default function Rummy({ view, room, my, act }: BoardProps<View>) {
               disabled={!sel.length && !drag}
               onClick={() => moveTo(sel, "new")}
               className="flex h-16 min-w-32 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-white/50 px-3 font-bold text-white enabled:cursor-pointer enabled:border-gold enabled:bg-gold/15 sm:h-18"
-              dir="rtl"
+              dir={dir()}
             >
-              <Plus className="h-5 w-5" aria-hidden /> مجموعة جديدة
+              <Plus className="h-5 w-5" aria-hidden />{" "}{t("مجموعة جديدة")}
             </button>
           )}
         </div>
-        {!d.table.length && !my && <p className="py-16 text-center text-white/85">الطاولة فاضية</p>}
+        {!d.table.length && !my && <p className="py-16 text-center text-on/85">{t("الطاولة فاضية")}</p>}
       </div>
 
       <p className="min-h-7 text-center text-lg font-bold" aria-live="polite">
         {over
           ? ""
           : !my
-            ? `دور ${room.seats[view.t]?.name}`
+            ? t("دور {0}", room.seats[view.t]?.name)
             : opening !== null
-              ? `النزول الأول: ${opening} من 30`
+              ? t("النزول الأول: {0} من 30", opening)
               : check && "error" in check && check.error
-                ? check.error
+                ? t(check.error, ...(check.args || []))
                 : sel.length
-                  ? "اختر مكانها على الطاولة"
+                  ? t("اختر مكانها على الطاولة")
                   : melded
-                    ? "دورك، اختر قطعاً أو اسحبها للطاولة"
-                    : "دورك، انزل بـ 30 نقطة أو أكثر من قطعك"}
+                    ? t("دورك، اختر قطعاً أو اسحبها للطاولة")
+                    : t("دورك، انزل بـ 30 نقطة أو أكثر من قطعك")}
       </p>
 
-      <div data-drop="rack" className="rounded-2xl bg-[#2b2a33] p-3 shadow-[inset_0_-6px_0_#1a1920]" aria-label="قطعك">
+      <div data-drop="rack" className="rounded-2xl bg-[#2b2a33] p-3 shadow-[inset_0_-6px_0_#1a1920]" aria-label={t("قطعك")}>
         <div className="flex min-h-15 flex-wrap justify-center gap-1" dir="ltr" data-drop="rack">
           {d.rack.map(tile)}
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <button className="nw-btn nw-dark px-3 text-base" aria-pressed={by === "color"} onClick={() => (setBy("color"), setD({ ...d, rack: sorted(d.rack, "color") }))}>
-            <Palette className="h-5 w-5" aria-hidden /> باللون
+            <Palette className="h-5 w-5" aria-hidden />{" "}{t("باللون")}
           </button>
           <button className="nw-btn nw-dark px-3 text-base" aria-pressed={by === "num"} onClick={() => (setBy("num"), setD({ ...d, rack: sorted(d.rack, "num") }))}>
-            <ArrowDownWideNarrow className="h-5 w-5" aria-hidden /> بالرقم
+            <ArrowDownWideNarrow className="h-5 w-5" aria-hidden />{" "}{t("بالرقم")}
           </button>
           {my && (
             <>
@@ -237,20 +238,20 @@ export default function Rummy({ view, room, my, act }: BoardProps<View>) {
                   setSel([]);
                 }}
               >
-                <Undo2 className="h-5 w-5" aria-hidden /> تراجع
+                <Undo2 className="h-5 w-5" aria-hidden />{" "}{t("تراجع")}
               </button>
               {sel.some((t) => mine.has(t) && !d.rack.includes(t)) && sel.every((t) => mine.has(t)) && (
                 <button className="nw-btn nw-dark px-3 text-base" onClick={() => moveTo(sel, "rack")}>
-                  رجّعها لقطعي
+                  {t("رجّعها لقطعي")}
                 </button>
               )}
               {used > 0 ? (
                 <button className="nw-btn nw-gold" disabled={!ok} onClick={() => act({ type: "play", table: d.table })}>
-                  <Check className="h-5 w-5" aria-hidden /> أنهِ الدور
+                  <Check className="h-5 w-5" aria-hidden />{" "}{t("أنهِ الدور")}
                 </button>
               ) : (
                 <button className="nw-btn nw-gold" onClick={() => act({ type: "draw" })}>
-                  <Layers className="h-5 w-5" aria-hidden /> {view.poolCount ? `اسحب (${view.poolCount})` : "مرر الدور"}
+                  <Layers className="h-5 w-5" aria-hidden /> {view.poolCount ? t("اسحب ({0})", view.poolCount) : t("مرر الدور")}
                 </button>
               )}
             </>
@@ -262,8 +263,8 @@ export default function Rummy({ view, room, my, act }: BoardProps<View>) {
         <div className="space-y-2">
           {view.hands.map((h, i) =>
             i === room.you || !h.length ? null : (
-              <div key={i} className="rounded-xl bg-felt-800 p-3">
-                <p className="mb-1.5 font-bold">بقي مع {room.seats[i]?.name}</p>
+              <div key={i} className="rounded-xl bg-raise p-3">
+                <p className="mb-1.5 font-bold">{t("بقي مع {0}", room.seats[i]?.name)}</p>
                 <div className="flex flex-wrap gap-1" dir="ltr">
                   {sorted(h, "color").map((t) => (
                     <Face key={t} t={t} />

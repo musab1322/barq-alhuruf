@@ -15,11 +15,60 @@
   --color-soft: #56696a;
   --color-gold: #ffc53d;
   --color-gold-deep: #e39a00;
+  /* ألوان ثابتة في المظهرين: للورق والقطع والأزرار الذهبية */
+  --color-coal: #14292b;
+  --color-cream: #fffdf7;
+  /* ألوان تتبدل مع المظهر (القيم هنا للفاتح) */
+  --color-ground: #e6efe7;
+  --color-on: #14292b;
+  --color-raise: #ffffff;
+  --color-raise2: #d6e5da;
+  --color-field: #ffffff;
+  --color-pick: #0c403d;
+  --color-accent: #13544f;
+  --color-warn: #9f2d0c;
+  --color-bad: #be123c;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --focus: #13544f;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --focus: #ffc53d;
+  --color-paper: #0f3331;
+  --color-line: #2b5552;
+  --color-ink: #f3efe2;
+  --color-soft: #a8bdb9;
+  --color-ground: #061f1e;
+  --color-on: #ffffff;
+  --color-raise: #0e3734;
+  --color-raise2: #164a46;
+  --color-field: #0a2726;
+  --color-pick: #1d6b64;
+  --color-accent: #6fd0c2;
+  --color-warn: #fcd34d;
+  --color-bad: #fda4af;
+}
+/* طاولة اللعب خضراء في المظهرين، والأوراق والقطع بألوانها */
+.nw-table {
+  --focus: #ffc53d;
+  --color-ground: #08302e;
+  --color-on: #ffffff;
+  --color-raise: #0c403d;
+  --color-raise2: #13544f;
+  --color-warn: #fcd34d;
+}
+[data-wait] body {
+  visibility: hidden;
 }
 
 html,
 body {
-  background: var(--color-felt-900);
+  background: var(--color-ground);
 }
 
 @keyframes pop {
@@ -64,24 +113,24 @@ body {
     @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-lg font-bold transition duration-150 active:brightness-90 disabled:cursor-not-allowed disabled:opacity-45;
   }
   .nw-gold {
-    @apply bg-gold text-ink shadow-[0_3px_0_var(--color-gold-deep)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_var(--color-gold-deep)];
+    @apply bg-gold text-coal shadow-[0_3px_0_var(--color-gold-deep)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_var(--color-gold-deep)];
   }
   .nw-line {
-    @apply border-2 border-line bg-white text-ink hover:border-felt-600;
+    @apply border-2 border-line bg-field text-ink hover:border-accent;
   }
   .nw-dark {
-    @apply bg-white/12 text-white hover:bg-white/20;
+    @apply bg-on/12 text-on hover:bg-on/20;
   }
   .nw-panel {
-    @apply rounded-2xl bg-paper p-5 text-ink sm:p-6;
+    @apply rounded-2xl bg-paper shadow-sm ring-1 ring-line p-5 text-ink sm:p-6;
   }
   .nw-input {
-    @apply min-h-12 w-full rounded-xl border-2 border-line bg-white px-4 py-2 text-lg text-ink outline-none placeholder:text-soft/80 focus:border-felt-600;
+    @apply min-h-12 w-full rounded-xl border-2 border-line bg-field px-4 py-2 text-lg text-ink outline-none placeholder:text-soft/80 focus:border-accent;
   }
 }
 
 .nw :focus-visible {
-  outline: 3px solid var(--color-gold);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -93,4 +142,20 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* برق الحروف في المظهر الداكن: نفس الصفحة بلوحات داكنة */
+[data-theme="dark"] .barq {
+  .bg-white { background-color: #1d1a36; }
+  .bg-slate-50, .bg-slate-100 { background-color: #2a2648; }
+  .bg-slate-200, .hover\:bg-slate-200:hover { background-color: #3a3560; }
+  .border-slate-200 { border-color: #433d6e; }
+  .border-slate-100 { border-color: #332e58; }
+  .bg-violet-100 { background-color: #3b2f73; color: #ece9ff; }
+  &, .text-slate-900:not(.from-amber-400), .text-slate-800, .text-slate-700 { color: #f1effa; }
+  .text-slate-600, .text-slate-500, .text-slate-400 { color: #b9b4d3; }
+  .text-violet-600, .text-violet-700 { color: #c4b5fd; }
+  .from-amber-100 { color: #1e293b; }
+  input, textarea { color: #f1effa; }
+  ::placeholder { color: #9a94bb; }
 }

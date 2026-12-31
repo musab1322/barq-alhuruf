@@ -35,7 +35,9 @@ import { allowedLetters, cleanRoom, Engine, isNamedRoom } from "@/lib/engine";
 import { finishRuleText, fmtTime, scoreRound, standings } from "@/lib/scoring";
 import { sounds } from "@/lib/sound";
 import type { GameState, RoundRecord } from "@/lib/types";
+import { ensureAccount } from "@/lib/nawa/account";
 import Credit from "./Credit";
+import Avatar from "./nawa/Avatar";
 import Display from "./Display";
 
 // ---------- الجذر ----------
@@ -58,6 +60,11 @@ export default function Game() {
       un();
     };
   }, []);
+  // من يلعب يكون له حساب حتى تُحسب نقاطه
+  const playing = engine && !engine.viewer && engine.S ? engine.myName : "";
+  useEffect(() => {
+    if (playing) ensureAccount(playing).then(() => engine?.shareAv());
+  }, [playing, engine]);
   if (!engine) return <Shell><div className="py-20 text-center text-white/70"><Loader2 className="mx-auto animate-spin" /></div></Shell>;
   return (
     <Shell bare={engine.viewer}>
@@ -106,7 +113,7 @@ function startMatch(e: Engine, m: Match) {
 
 function Shell({ children, bare }: { children: React.ReactNode; bare?: boolean }) {
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_15%_0%,#7c3aed_0,transparent_45%),radial-gradient(circle_at_100%_100%,#f97316_0,transparent_40%),linear-gradient(160deg,#1e1b4b,#0f172a)] px-4 py-6 text-slate-800">
+    <div dir="rtl" lang="ar" className="barq min-h-screen bg-[radial-gradient(circle_at_15%_0%,#7c3aed_0,transparent_45%),radial-gradient(circle_at_100%_100%,#f97316_0,transparent_40%),linear-gradient(160deg,#1e1b4b,#0f172a)] px-4 py-6 text-slate-800">
       <div className="mx-auto max-w-3xl">
         {!bare && (
           <a href="/" className="mb-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-white/85 hover:text-white">
@@ -201,6 +208,7 @@ function PlayerChips({ e, S, scores }: { e: Engine; S: GameState; scores?: boole
         return (
           <span key={id} className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-bold ${on ? "bg-violet-100 text-violet-900" : "bg-slate-100 text-slate-400"}`}>
             <span className={`h-2 w-2 rounded-full ${on ? "bg-emerald-500" : "bg-slate-300"}`} />
+            {S.players[id]?.av && <Avatar av={S.players[id].av} className="h-6 w-6" />}
             {id === S.hostId && <Crown className="h-4 w-4 text-amber-500" />}
             {edit === id ? (
               <input

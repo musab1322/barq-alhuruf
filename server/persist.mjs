@@ -1,8 +1,23 @@
 // حفظ الغرف على القرص حتى تصمد عند إعادة تشغيل الخادم. DATA_DIR يُضبط على مجلد دائم في الاستضافة إن وجد.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { accessSync, constants, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const dir = process.env.DATA_DIR || join(process.cwd(), ".data");
+const usable = (d) => {
+  try {
+    mkdirSync(d, { recursive: true });
+    accessSync(d, constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const wanted = process.env.DATA_DIR || join(process.cwd(), ".data");
+const ok = usable(wanted);
+// مجلد لا يقبل الكتابة: نكمل بمجلد مؤقت حتى لا يتوقف الموقع، وتظهر الحالة في /healthz
+if (!ok) console.error(`تعذرت الكتابة في ${wanted}: الحسابات والنقاط ستُفقد عند إعادة النشر`);
+export const dir = ok ? wanted : join(tmpdir(), "nawa-data");
+export const persistent = ok && !!process.env.DATA_DIR;
 const file = join(dir, "rooms.json");
 
 export function load() {

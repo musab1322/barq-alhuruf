@@ -43,7 +43,7 @@ test("رومي: صحة المجموعات", () => {
 
 test("رومي: النزول الأول 30 ومن اليد فقط", () => {
   const T = [["r1a", "r2a", "r3a"]];
-  assert.match(checkPlay(T, ["b1a", "b2a", "b3a"], false, [...T, ["b1a", "b2a", "b3a"]]).error, /30/);
+  assert.deepEqual(checkPlay(T, ["b1a", "b2a", "b3a"], false, [...T, ["b1a", "b2a", "b3a"]]).args, [30, 6]);
   assert.match(checkPlay(T, ["r4a"], false, [["r1a", "r2a", "r3a", "r4a"]]).error, /قطعك/);
   assert.ok(checkPlay(T, ["r4a"], true, [["r1a", "r2a", "r3a", "r4a"]]).table);
   assert.match(checkPlay(T, ["b10a", "b11a", "b12a"], true, [["b10a", "b11a", "b12a"]]).error, /تبقى/);

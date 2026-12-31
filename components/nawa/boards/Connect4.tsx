@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { BoardProps } from "@/lib/nawa/types";
 import { SEAT_COLORS } from "../Table";
+import { dir, t } from "@/lib/nawa/i18n";
 
 interface View {
   b: (number | null)[];
@@ -17,8 +18,8 @@ export default function Connect4({ view, room, my, act }: BoardProps<View>) {
   const full = (c: number) => view.b[c] !== null;
   return (
     <div className="mx-auto w-full max-w-xl" dir="ltr">
-      <p className="mb-1 h-7 text-center text-lg font-bold" dir="rtl">
-        {my ? "دورك، اختر عموداً" : ""}
+      <p className="mb-1 h-7 text-center text-lg font-bold" dir={dir()}>
+        {my ? t("دورك، اختر عموداً") : ""}
       </p>
       <div className="grid grid-cols-7 px-[3%]" aria-hidden>
         {Array.from({ length: COLS }, (_, c) => (
@@ -32,7 +33,7 @@ export default function Connect4({ view, room, my, act }: BoardProps<View>) {
           <button
             key={c}
             disabled={!my || full(c)}
-            aria-label={`العمود ${c + 1}`}
+            aria-label={t("العمود {0}", c + 1)}
             onClick={() => act({ type: "drop", c })}
             onPointerEnter={() => setHover(c)}
             onPointerLeave={() => setHover(null)}

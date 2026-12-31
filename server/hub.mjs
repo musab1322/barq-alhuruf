@@ -6,7 +6,11 @@ import { randomInt } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { LOGIC } from "../games/index.mjs";
 import { gameById, LEVELS, WAITS } from "../games/meta.mjs";
+import { BOT_POINTS, PER_EXTRA_PLAYER, WIN_POINTS } from "../games/points.mjs";
 import { GameError } from "../games/util.mjs";
+import { cleanName as trimName, validToken } from "./store.mjs";
+
+const cleanName = (n) => trimName(n) || "لاعب";
 
 const TICK = 200;
 const MIN = 60e3;
@@ -20,16 +24,9 @@ const T = {
 export const PHRASES = ["السلام عليكم 👋", "بالتوفيق 🍀", "لعبة حلوة 👏", "هاردلك 😅", "أحسنت 🔥", "بسرعة ⏰", "😂", "😮", "😎", "شكراً على اللعب 🌟"];
 
 const BOT_NAMES = ["نوى", "برق", "سهم", "نجم", "ريم", "صقر", "موج", "ورد"];
-const cleanName = (n) =>
-  String(n || "")
-    .replace(/[\p{C}<>]/gu, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 16) || "لاعب";
-
-export function createHub({ relayHas = () => false, saved = null, speed = 1 } = {}) {
+export function createHub({ relayHas = () => false, saved = null, speed = 1, store = null } = {}) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
-  /** token -> { token, name, code, socks:Set, lobby:bool, offAt } */
+  /** token -> { token, device, acc, name, av, code, socks:Set, offAt }. token للمقعد (كل تبويب)، وdevice للحساب */
   const people = new Map();
   /** code -> room */
   const rooms = new Map();
@@ -41,7 +38,14 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
   const tell = (p, m) => {
     if (p) for (const ws of p.socks) send(ws, m);
   };
-  const say = (p, text, kind = "error") => tell(p, { t: "toast", text, kind });
+  const say = (p, text, kind = "error", args = []) => tell(p, { t: "toast", text, kind, args });
+  /** يحدّث الاسم والصورة من الحساب ويرسلها لصاحبها */
+  const pull = (p) => {
+    const a = store && (store.account(p.acc) || store.byToken(p.device));
+    p.acc = a?.id ?? null;
+    if (a) Object.assign(p, { name: a.name, av: a.avatar });
+    tell(p, { t: "me", me: a ? { ...a, points: store.points(a.id) } : null });
+  };
   const online = (seat) => !seat.bot && (people.get(seat.token)?.socks.size || 0) > 0;
   const humans = (r) => r.seats.filter((x) => !x.bot);
   const seatOf = (r, p) => r.seats.findIndex((x) => !x.bot && x.token === p.token);
@@ -74,7 +78,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
         expired: r.expired,
         round: r.round,
         you: i,
-        seats: r.seats.map((x) => ({ name: x.name, bot: !!x.bot, on: !!x.bot || online(x), auto: !!x.auto, wins: x.wins, gone: !!x.gone })),
+        seats: r.seats.map((x) => ({ name: x.name, av: x.av, bot: !!x.bot, on: !!x.bot || online(x), auto: !!x.auto, wins: x.wins, gone: !!x.gone })),
         again: r.again,
         chat: r.chat,
         over: r.over,
@@ -145,7 +149,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
   function sit(r, p) {
     let name = p.name;
     for (let k = 2; r.seats.some((x) => x.name === name); k++) name = `${p.name} ${k}`;
-    r.seats.push({ token: p.token, name, wins: 0, afk: 0 });
+    r.seats.push({ token: p.token, acc: p.acc, av: p.av, name, wins: 0, afk: 0 });
     p.code = r.code;
     r.at = Date.now();
   }
@@ -197,8 +201,8 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
       Object.assign(seat, { bot: true, gone: true, token: null });
       if (!humans(r).length) return drop(r);
       if (r.host === i) r.host = r.seats.findIndex((x) => !x.bot);
-      const text = `${seat.name} غادر اللعبة`;
-      r.seats.forEach((x) => !x.bot && say(people.get(x.token), text + (r.seats.length > 2 ? "، والكمبيوتر يكمل عنه" : ""), "info"));
+      const text = r.seats.length > 2 ? "{0} غادر اللعبة، والكمبيوتر يكمل عنه" : "{0} غادر اللعبة";
+      r.seats.forEach((x) => !x.bot && say(people.get(x.token), text, "info", [seat.name]));
       if (r.seats.length === 2) return finish(r, { winners: [1 - i], reason: "left" });
       return sync(r);
     }
@@ -237,6 +241,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
     r.again = [];
     r.state = LOGIC[r.game].create({ n: r.seats.length, first: r.round % r.seats.length, opts: r.opts });
     r.round++;
+    r.moves = 0;
     for (const x of r.seats) Object.assign(x, { afk: 0, auto: false });
     nextTurn(r);
     sync(r);
@@ -266,11 +271,31 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
     r.over = { ...over, at: Date.now() };
     r.turnEndsAt = null;
     for (const i of over.winners) r.seats[i].wins++;
+    r.over.points = award(r, over);
     if (!over.winners.length) r.draws++;
     r.again = [];
     // من غادر أثناء اللعب يختفي من الجولة القادمة (في start)
     sync(r);
     lobbyDirty = true;
+  }
+
+  /** نقاط الفوز لكل مقعد. الفوز على حساب آخر يحسب كاملاً، وضد الكمبيوتر حسب المستوى */
+  function award(r, over) {
+    if (!store || !over.winners.length || (over.reason && r.moves < 6)) return {};
+    const out = {};
+    for (const i of over.winners) {
+      const x = r.seats[i];
+      if (x.bot || !x.acc) continue;
+      const rivals = new Set(r.seats.filter((y, k) => !over.winners.includes(k) && y.acc && y.acc !== x.acc).map((y) => y.acc)).size;
+      const pts = rivals ? WIN_POINTS[r.game] + PER_EXTRA_PLAYER * (rivals - 1) : r.seats.some((y, k) => !over.winners.includes(k) && y.acc) ? 0 : BOT_POINTS[r.level];
+      const got = pts && store.addScore(x.acc, r.game, rivals ? r.kind : "bot", pts);
+      if (got) {
+        out[i] = got;
+        const p = people.get(x.token);
+        if (p) pull(p);
+      }
+    }
+    return out;
   }
 
   function act(r, i, a) {
@@ -281,6 +306,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
     g.act(s, i, a);
     r.state = s;
     r.at = Date.now();
+    r.moves++;
     if (!free) nextTurn(r);
     const over = g.over(s);
     if (over) finish(r, over);
@@ -381,17 +407,37 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
     for (const [k, p] of people) if (!p.socks.size && !p.code && now - p.offAt > 10 * MIN) people.delete(k);
   }
 
+  /** الاسم والصورة الجديدان يظهران في الصالة فوراً، وأثناء اللعب الصورة فقط */
+  function reseat(p) {
+    const r = roomOf(p);
+    const x = r?.seats[seatOf(r, p)];
+    if (!x) return;
+    x.av = p.av;
+    x.acc = p.acc;
+    if (r.phase === "lobby") {
+      x.name = p.name;
+      for (let k = 2; r.seats.some((y) => y !== x && y.name === x.name); k++) x.name = `${p.name} ${k}`;
+    }
+    sync(r);
+  }
+  function refresh(acc) {
+    for (const p of people.values())
+      if (p.acc === acc) {
+        pull(p);
+        reseat(p);
+      }
+  }
+
   // ---------- الرسائل ----------
   const isHost = (r, i) => r.host === i;
   const handlers = {
     name(p, m) {
-      p.name = cleanName(m.name);
-      const r = roomOf(p);
-      const x = r?.seats[seatOf(r, p)];
-      if (x && r.phase === "lobby") {
-        x.name = p.name;
-        sync(r);
-      }
+      const name = cleanName(m.name);
+      if (!store) p.name = name;
+      else if (p.acc) store.setName(p.acc, name);
+      else p.acc = store.ensure(p.device, name).id;
+      if (store) return refresh(p.acc);
+      reseat(p);
     },
     lobby(p, m, ws) {
       ws.lobby = !!m.on;
@@ -435,7 +481,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
       if (!r || r.phase !== "lobby" || !isHost(r, seatOf(r, p))) return;
       const meta = gameById(r.game);
       if (m.fill && meta.bots) addBots(r, r.size);
-      if (r.seats.length < meta.min) return say(p, `تحتاج ${meta.min} لاعبين على الأقل`);
+      if (r.seats.length < meta.min) return say(p, "تحتاج {0} لاعبين على الأقل", "error", [meta.min]);
       start(r);
     },
     /** انتهى المؤقت قبل اكتمال الحد الأدنى: انتظار من جديد */
@@ -534,8 +580,14 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
         if (p || !/^[\w-]{16,64}$/.test(String(m.token))) return;
         p = people.get(m.token);
         if (!p) people.set(m.token, (p = { token: m.token, name: "لاعب", code: null, socks: new Set(), offAt: 0 }));
-        if (m.name) p.name = cleanName(m.name);
         p.socks.add(ws);
+        if (store) {
+          p.device = validToken(m.device) ? m.device : m.token;
+          if (m.name) store.ensure(p.device, m.name);
+          p.acc = null;
+          pull(p);
+          if (p.acc) store.seen(p.acc);
+        } else if (m.name) p.name = cleanName(m.name);
         lobbyDirty = true;
         const r = roomOf(p);
         if (r) sync(r);
@@ -548,7 +600,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
         handlers[m.t](p, m, ws);
       } catch (e) {
         if (e instanceof GameError) {
-          say(p, e.message);
+          say(p, e.message, "error", e.args);
           const r = roomOf(p);
           if (r) sync(r);
         } else console.error("hub", m.t, e);
@@ -570,7 +622,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
   // ---------- الحفظ ----------
   if (saved) {
     const now = Date.now();
-    for (const [token, name, code] of saved.people || []) people.set(token, { token, name, code, socks: new Set(), offAt: now });
+    for (const [token, name, code, acc, av] of saved.people || []) people.set(token, { token, device: token, name, code, acc, av, socks: new Set(), offAt: now });
     for (const r of saved.rooms || []) {
       if (!LOGIC[r.game] && !gameById(r.game)?.external) continue;
       // نعطي الجميع وقتاً للرجوع بعد إعادة تشغيل الخادم
@@ -593,10 +645,20 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1 } = 
   return {
     wss,
     rooms,
+    refresh,
+    /** هذا الجهاز انتقل لحساب آخر */
+    relink(device, acc, old) {
+      for (const p of people.values())
+        if (p.device === device || (old && p.acc === old && !store.account(old))) {
+          p.acc = acc;
+          pull(p);
+          reseat(p);
+        }
+    },
     snapshot() {
       if (!changed) return null;
       changed = false;
-      return { rooms: [...rooms.values()], people: [...people.values()].filter((p) => p.code).map((p) => [p.token, p.name, p.code]) };
+      return { rooms: [...rooms.values()], people: [...people.values()].filter((p) => p.code).map((p) => [p.token, p.name, p.code, p.acc, p.av]) };
     },
     close() {
       timers.forEach(clearInterval);

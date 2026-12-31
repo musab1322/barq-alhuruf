@@ -9,6 +9,7 @@ import { readStats } from "@/lib/nawa/stats";
 import type { GameMeta, OpenRoom } from "@/lib/nawa/types";
 import Art, { TINT } from "./Art";
 import Shell from "./Shell";
+import { t } from "@/lib/nawa/i18n";
 
 export default function Home() {
   const { c, s } = useNawa();
@@ -41,7 +42,7 @@ export default function Home() {
     e.preventDefault();
     const d = parseCode(code);
     if (d.length === 5) return void (location.href = `/barq?r=${d}`);
-    if (d.length !== 6) return setErr("رمز الغرفة 6 أرقام (أو 5 لبرق الحروف)");
+    if (d.length !== 6) return setErr(t("رمز الغرفة 6 أرقام (أو 5 لبرق الحروف)"));
     setErr("");
     setAsked(true);
     c?.join(d);
@@ -53,12 +54,12 @@ export default function Home() {
     <Shell s={s} wide>
       <section className="flex flex-col gap-6 pt-4 pb-8 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-display text-5xl leading-[1.15] sm:text-6xl">اختر لعبتك</h1>
-          <p className="mt-2 max-w-md text-lg leading-relaxed text-white/85">العب مع أصحابك برابط، أو مع شخص ما تعرفه، أو ضد الكمبيوتر. بدون تسجيل.</p>
+          <h1 className="font-display text-5xl leading-[1.15] sm:text-6xl">{t("اختر لعبتك")}</h1>
+          <p className="mt-2 max-w-md text-lg leading-relaxed text-on/85">{t("العب مع أصحابك برابط، أو مع شخص ما تعرفه، أو ضد الكمبيوتر. بدون تسجيل.")}</p>
         </div>
         <form onSubmit={enter} className="w-full md:w-80">
           <label htmlFor="code" className="mb-1.5 block font-bold">
-            عندك رمز غرفة؟
+            {t("عندك رمز غرفة؟")}
           </label>
           <div className="flex gap-2">
             <input
@@ -78,26 +79,26 @@ export default function Home() {
               }}
             />
             <button className="nw-btn nw-gold shrink-0" disabled={asked}>
-              ادخل
+              {t("ادخل")}
             </button>
           </div>
-          <p id="code-err" className="mt-1.5 min-h-6 text-sm font-bold text-amber-200">
+          <p id="code-err" className="mt-1.5 min-h-6 text-sm font-bold text-warn">
             {err}
           </p>
         </form>
       </section>
 
       {mine && (
-        <Link href={roomPath(mine.game, mine.code)} className="mb-6 flex items-center gap-4 rounded-2xl bg-gold p-4 text-ink hover:brightness-105">
-          <Play className="h-7 w-7 shrink-0 -scale-x-100" aria-hidden />
-          <span className="flex-1 text-lg font-bold">عندك لعبة {gameMeta(mine.game)?.name} مستمرة</span>
-          <span className="font-bold underline underline-offset-4">ارجع لها</span>
+        <Link href={roomPath(mine.game, mine.code)} className="mb-6 flex items-center gap-4 rounded-2xl bg-gold p-4 text-coal hover:brightness-105">
+          <Play className="h-7 w-7 shrink-0 rtl:-scale-x-100" aria-hidden />
+          <span className="flex-1 text-lg font-bold">{t("عندك لعبة {0} مستمرة", t(gameMeta(mine.game)!.name))}</span>
+          <span className="font-bold underline underline-offset-4">{t("ارجع لها")}</span>
         </Link>
       )}
 
       {c && open.length > 0 && (
-        <section className="mb-8" aria-label="غرف تنتظر لاعبين">
-          <h2 className="mb-3 font-display text-2xl">ينتظرون لاعبين الآن</h2>
+        <section className="mb-8" aria-label={t("غرف تنتظر لاعبين")}>
+          <h2 className="mb-3 font-display text-2xl">{t("ينتظرون لاعبين الآن")}</h2>
           <div className="flex gap-3 overflow-x-auto pb-2">
             {open.map((r) => (
               <OpenCard key={r.code} r={r} c={c} />
@@ -106,7 +107,7 @@ export default function Home() {
         </section>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="الألعاب">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label={t("الألعاب")}>
         {GAMES.map((g, i) => (
           <GameCard key={g.id} g={g} big={i === 0} playing={s.lobby?.playing[g.id] || 0} rec={stats[g.id]} />
         ))}
@@ -119,17 +120,17 @@ export function OpenCard({ r, c }: { r: OpenRoom; c: NawaClient }) {
   const left = useCountdown(c, r.waitUntil);
   const g = gameMeta(r.game)!;
   return (
-    <Link href={roomPath(r.game, r.code)} className="flex w-64 shrink-0 items-center gap-3 rounded-2xl bg-felt-800 p-3 hover:bg-felt-700">
+    <Link href={roomPath(r.game, r.code)} className="flex w-64 shrink-0 items-center gap-3 rounded-2xl bg-raise p-3 hover:bg-raise2">
       <span className="grid h-14 w-16 shrink-0 place-items-center overflow-hidden rounded-xl" style={{ background: TINT[r.game] }}>
         <Art id={r.game} className="w-full" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">
-          {g.name} مع {r.host}
+          {t("{0} مع {1}", t(g.name), r.host)}
         </span>
-        <span className="block text-sm text-white/85">
-          {r.count} من {r.size}
-          {left !== null && ` · تبدأ خلال ${left} ث`}
+        <span className="block text-sm text-on/85">
+          {t("{0} من {1}", r.count, r.size)}
+          {left !== null && t(" · تبدأ خلال {0} ث", left)}
         </span>
       </span>
     </Link>
@@ -145,24 +146,24 @@ function GameCard({ g, big, playing, rec }: { g: GameMeta; big: boolean; playing
     >
       <div className="relative grid h-44 place-items-center overflow-hidden bg-black/10">
         <Art id={g.id} className={`transition duration-300 group-hover:scale-105 ${big ? "h-44" : "h-40"}`} />
-        {playing > 0 && <span className="absolute start-3 top-3 rounded-lg bg-black/55 px-2.5 py-1 text-sm font-bold">{countText(playing)} الآن</span>}
+        {playing > 0 && <span className="absolute start-3 top-3 rounded-lg bg-black/55 px-2.5 py-1 text-sm font-bold">{t("{0} الآن", countText(playing))}</span>}
       </div>
       <div className="flex flex-1 flex-col p-4">
-        <h2 className="font-display text-3xl leading-tight">{g.name}</h2>
-        <p className="mt-1 leading-relaxed text-white/95">{g.tagline}</p>
+        <h2 className="font-display text-3xl leading-tight">{t(g.name)}</h2>
+        <p className="mt-1 leading-relaxed text-white/95">{t(g.tagline)}</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold text-white/95">
           <span className="flex items-center gap-1.5">
             <Users className="h-4 w-4" aria-hidden /> {playersText(g)}
           </span>
           {rec && rec.played > 0 && (
             <span className="flex items-center gap-1.5">
-              <Trophy className="h-4 w-4" aria-hidden /> فزت {rec.won} من {rec.played}
+              <Trophy className="h-4 w-4" aria-hidden />{" "}{t("فزت {0} من {1}", rec.won, rec.played)}
             </span>
           )}
         </div>
         <div className="mt-auto flex items-center gap-3 pt-4">
-          <span className="nw-btn flex-1 bg-white text-ink group-hover:bg-gold">
-            <Play className="h-5 w-5 -scale-x-100" aria-hidden /> العب الآن
+          <span className="nw-btn flex-1 bg-white text-coal group-hover:bg-gold">
+            <Play className="h-5 w-5 rtl:-scale-x-100" aria-hidden />{" "}{t("العب الآن")}
           </span>
           <span className="flex gap-1.5 text-white/90" aria-hidden>
             {g.bots && <Bot className="h-5 w-5" />}
@@ -171,7 +172,7 @@ function GameCard({ g, big, playing, rec }: { g: GameMeta; big: boolean; playing
           </span>
         </div>
         <span className="sr-only">
-          الأوضاع: {g.bots && "ضد الكمبيوتر، "}مع الأصدقاء، مع مجهولين. {countText(g.min)} على الأقل
+          {t("الأوضاع:")}{" "}{g.bots && t("ضد الكمبيوتر، ")}{t("مع الأصدقاء، مع مجهولين.")}{" "}{countText(g.min)}{" "}{t("على الأقل")}
         </span>
       </div>
     </Link>

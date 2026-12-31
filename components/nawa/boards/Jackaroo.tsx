@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ARM, HOME } from "@/games/jackaroo.mjs";
 import type { BoardProps } from "@/lib/nawa/types";
 import { SEAT_COLORS } from "../Table";
+import { dir, t } from "@/lib/nawa/i18n";
 
 type Step = [number, number, number]; // لاعب، حجر، وجهة
 interface Move {
@@ -60,12 +61,12 @@ function PlayingCard({ c, hint, className = "w-17" }: { c: string; hint?: boolea
   const r = c.slice(0, -1);
   const s = c.slice(-1);
   return (
-    <span dir="ltr" className={`@container flex aspect-[5/7] shrink-0 flex-col items-center justify-center rounded-lg bg-white shadow-md shadow-black/40 ${RED.includes(s) ? "text-[#c4262e]" : "text-ink"} ${className}`}>
+    <span dir="ltr" className={`@container flex aspect-[5/7] shrink-0 flex-col items-center justify-center rounded-lg bg-white shadow-md shadow-black/40 ${RED.includes(s) ? "text-[#c4262e]" : "text-coal"} ${className}`}>
       <span className="text-[50cqw] leading-none font-black">{r}</span>
       <span className="text-[34cqw] leading-none">{SUIT[s]}</span>
       {hint && HINT[r] && (
-        <span dir="rtl" className="mt-1 text-[12px] leading-none font-bold text-soft">
-          {HINT[r]}
+        <span dir={dir()} className="mt-1 text-[12px] leading-none font-bold text-coal/75">
+          {t(HINT[r])}
         </span>
       )}
     </span>
@@ -133,27 +134,27 @@ export default function Jackaroo({ view, room, my, act }: BoardProps<View>) {
 
   const say = !my
     ? room.phase === "playing"
-      ? `دور ${room.seats[view.t]?.name}`
+      ? t("دور {0}", room.seats[view.t]?.name)
       : ""
     : stuck
-      ? "ما عندك حركة، اختر ورقة ترميها"
+      ? t("ما عندك حركة، اختر ورقة ترميها")
       : !card
         ? view.color !== room.you
-          ? "خلصت أحجارك! العب بأحجار شريكك"
-          : "دورك، اختر ورقة"
+          ? t("خلصت أحجارك! العب بأحجار شريكك")
+          : t("دورك، اختر ورقة")
         : done.length > 1
-          ? "اختر الحركة"
+          ? t("اختر الحركة")
           : marble
-            ? "اختر الخانة"
+            ? t("اختر الخانة")
             : step
-              ? "اختر الحجر الثاني"
+              ? t("اختر الحجر الثاني")
               : next.length
-                ? "اختر الحجر"
+                ? t("اختر الحجر")
                 : "";
   return (
     <div className="space-y-3">
       <div className="mx-auto w-full max-w-xl rounded-3xl bg-[#c98a4b] p-1.5 shadow-[inset_0_0_0_5px_#8a4b1f]">
-        <svg viewBox={`${-geo.size} ${-geo.size} ${geo.size * 2} ${geo.size * 2}`} className="w-full" aria-label="لوحة جاكارو">
+        <svg viewBox={`${-geo.size} ${-geo.size} ${geo.size * 2} ${geo.size * 2}`} className="w-full" aria-label={t("لوحة جاكارو")}>
           <g style={{ transform: `rotate(${rot}deg)` }}>
             {geo.track.map((p, i) => (
               <circle key={i} cx={p.x} cy={p.y} r="0.33" fill="#6e3c16" />
@@ -201,12 +202,12 @@ export default function Jackaroo({ view, room, my, act }: BoardProps<View>) {
             {dests.map((d) => {
               const [p, to] = d.split(":").map(Number);
               const q = pos(p, 0, to);
-              return <Hit key={`h${d}`} p={q} label="اختر هذه الخانة" onTap={() => tapDest(d)} />;
+              return <Hit key={`h${d}`} p={q} label={t("اختر هذه الخانة")} onTap={() => tapDest(d)} />;
             })}
             {m.flatMap((ms, seat) =>
               ms.map((x, i) => {
                 const k = `${seat}-${i}`;
-                return marbles.has(k) && k !== marble && !(marble && dests.includes(`${marble.split("-")[0]}:${x}`)) ? <Hit key={`m${k}`} p={pos(seat, i, x)} label={`حجر ${i + 1} (${room.seats[seat]?.name})`} onTap={() => tapMarble(k)} /> : null;
+                return marbles.has(k) && k !== marble && !(marble && dests.includes(`${marble.split("-")[0]}:${x}`)) ? <Hit key={`m${k}`} p={pos(seat, i, x)} label={t("حجر {0} ({1})", i + 1, room.seats[seat]?.name)} onTap={() => tapMarble(k)} /> : null;
               }),
             )}
           </g>
@@ -223,22 +224,22 @@ export default function Jackaroo({ view, room, my, act }: BoardProps<View>) {
         {done.length > 0 &&
           done.map((x, i) => (
             <button key={i} className="nw-btn nw-gold" onClick={() => fire(x)}>
-              {x.k === "swap" ? "بدّل الحجرين" : x.k === "exit" ? "أخرج الحجر" : x.k === "seven" ? "قسّم 7" : "امشِ"}
+              {x.k === "swap" ? t("بدّل الحجرين") : x.k === "exit" ? t("أخرج الحجر") : x.k === "seven" ? t("قسّم 7") : t("امشِ")}
             </button>
           ))}
         {burn && step === 0 && (
           <button className="nw-btn nw-gold" onClick={() => fire(burn)}>
-            احرق ورقة {room.seats[(room.you + 1) % view.n]?.name}
+            {t("احرق ورقة {0}", room.seats[(room.you + 1) % view.n]?.name)}
           </button>
         )}
         {(step > 0 || marble) && (
           <button className="nw-btn nw-dark" onClick={reset}>
-            تراجع
+            {t("تراجع")}
           </button>
         )}
       </div>
 
-      <div className="flex justify-center gap-2" role="group" aria-label="أوراقك">
+      <div className="flex justify-center gap-2" role="group" aria-label={t("أوراقك")}>
         {view.hand.map((c) => {
           const ok = my && (stuck || view.moves.some((x) => x.card === c));
           return (
@@ -246,7 +247,7 @@ export default function Jackaroo({ view, room, my, act }: BoardProps<View>) {
               key={c}
               disabled={!ok}
               aria-pressed={card === c}
-              aria-label={`${RANK_NAME[c.slice(0, -1)] || c.slice(0, -1)} ${SUIT[c.slice(-1)]}`}
+              aria-label={`${t(RANK_NAME[c.slice(0, -1)] || c.slice(0, -1))} ${SUIT[c.slice(-1)]}`}
               onClick={() => {
                 if (stuck) return act({ type: "discard", card: c });
                 setCard(c === card ? null : c);
@@ -267,7 +268,7 @@ export default function Jackaroo({ view, room, my, act }: BoardProps<View>) {
 function TopCard({ c }: { c: string }) {
   const red = RED.includes(c.slice(-1));
   return (
-    <svg x="-1.35" y="-1.9" width="2.7" height="3.8" viewBox="0 0 30 42" direction="ltr" aria-label={`آخر ورقة ${c.slice(0, -1)}`}>
+    <svg x="-1.35" y="-1.9" width="2.7" height="3.8" viewBox="0 0 30 42" direction="ltr" aria-label={t("آخر ورقة {0}", c.slice(0, -1))}>
       <rect x="1" y="1" width="28" height="40" rx="4" fill="#fff" stroke="#4b270c" />
       <text x="15" y="21" textAnchor="middle" fontSize="17" fontWeight="900" fill={red ? "#c4262e" : "#14292b"}>
         {c.slice(0, -1)}

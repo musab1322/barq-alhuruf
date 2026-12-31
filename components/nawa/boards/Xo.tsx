@@ -1,6 +1,7 @@
 "use client";
 import type { BoardProps } from "@/lib/nawa/types";
 import { SEAT_COLORS } from "../Table";
+import { t } from "@/lib/nawa/i18n";
 
 interface View {
   b: (number | null)[];
@@ -11,8 +12,8 @@ interface View {
 export default function Xo({ view, room, my, act }: BoardProps<View>) {
   return (
     <div className="mx-auto w-full max-w-md">
-      <p className="mb-2 h-7 text-center text-lg font-bold">{my ? "دورك، اختر خانة" : ""}</p>
-      <div className="grid grid-cols-3 gap-2.5" role="grid" aria-label="لوحة إكس أو">
+      <p className="mb-2 h-7 text-center text-lg font-bold">{my ? t("دورك، اختر خانة") : ""}</p>
+      <div className="grid grid-cols-3 gap-2.5" role="grid" aria-label={t("لوحة إكس أو")}>
         {view.b.map((v, i) => {
           const win = view.line?.includes(i);
           return (
@@ -20,16 +21,16 @@ export default function Xo({ view, room, my, act }: BoardProps<View>) {
               key={i}
               disabled={!my || v !== null}
               onClick={() => act({ type: "put", i })}
-              aria-label={`خانة ${i + 1}: ${v === null ? "فارغة" : v === 0 ? "إكس" : "أو"}`}
-              className={`grid aspect-square place-items-center rounded-2xl transition ${win ? "bg-paper" : "bg-felt-800"} ${my && v === null ? "cursor-pointer hover:bg-felt-700" : ""} ${view.line && !win ? "opacity-50" : ""}`}
+              aria-label={t("خانة {0}: {1}", i + 1, v === null ? t("فارغة") : v === 0 ? t("إكس") : t("أو"))}
+              className={`grid aspect-square place-items-center rounded-2xl transition ${win ? "bg-cream" : "bg-raise"} ${my && v === null ? "cursor-pointer hover:bg-raise2" : ""} ${view.line && !win ? "opacity-50" : ""}`}
             >
               {v !== null && <Sign v={v} />}
             </button>
           );
         })}
       </div>
-      <p className="mt-3 flex items-center justify-center gap-2 text-white/85">
-        علامتك <Sign v={room.you} small />
+      <p className="mt-3 flex items-center justify-center gap-2 text-on/85">
+        {t("علامتك")}{" "}<Sign v={room.you} small />
       </p>
     </div>
   );

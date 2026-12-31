@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import type { BoardProps } from "@/lib/nawa/types";
 import { SEAT_COLORS } from "../Table";
+import { t } from "@/lib/nawa/i18n";
 
 interface View {
   arms: number[];
@@ -58,8 +59,8 @@ export default function Ludo({ view, room, my, act }: BoardProps<View>) {
   const rolled = view.die ?? view.roll?.die ?? null;
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-4">
-      <div className="w-full rounded-3xl bg-paper p-2 sm:p-3">
-        <svg viewBox="0 0 15 15" className="w-full" style={{ transform: `rotate(${-90 * mine}deg)` }} aria-label="لوحة لوودو">
+      <div className="w-full rounded-3xl bg-cream p-2 sm:p-3">
+        <svg viewBox="0 0 15 15" className="w-full" style={{ transform: `rotate(${-90 * mine}deg)` }} aria-label={t("لوحة لوودو")}>
           {[0, 1, 2, 3].map((arm) => {
             const [cx, cy] = turn([2.5, 11.5], arm);
             return (
@@ -95,7 +96,7 @@ export default function Ludo({ view, room, my, act }: BoardProps<View>) {
                 key={`${seat}-${i}`}
                 role={can ? "button" : undefined}
                 tabIndex={can ? 0 : undefined}
-                aria-label={can ? `حرّك القطعة ${i + 1}` : undefined}
+                aria-label={can ? t("حرّك القطعة {0}", i + 1) : undefined}
                 onClick={can ? () => act({ type: "move", i }) : undefined}
                 onKeyDown={can ? (e) => (e.key === "Enter" || e.key === " ") && act({ type: "move", i }) : undefined}
                 style={{ transform: `translate(${xy[0] + 0.5 + off}px, ${xy[1] + 0.5 + off * 0.4}px)`, transition: "transform .35s cubic-bezier(.2,.8,.3,1)", cursor: can ? "pointer" : undefined }}
@@ -114,12 +115,12 @@ export default function Ludo({ view, room, my, act }: BoardProps<View>) {
           className={`rounded-2xl transition ${my && !view.die ? "cursor-pointer hover:-translate-y-1" : ""}`}
           disabled={!my || !!view.die}
           onClick={() => act({ type: "roll" })}
-          aria-label={my && !view.die ? "ارمِ النرد" : `النرد ${rolled ?? ""}`}
+          aria-label={my && !view.die ? t("ارمِ النرد") : t("النرد {0}", rolled ?? "")}
         >
           <Die key={view.rollId} n={rolled ?? 6} color={view.roll ? SEAT_COLORS.ludo[view.roll.seat] : undefined} ready={my && !view.die} />
         </button>
         <p className="text-lg font-bold" aria-live="polite">
-          {room.phase !== "playing" ? "" : my ? (view.die ? (only !== null ? "" : "اختر قطعة تحركها") : "اضغط النرد") : `دور ${room.seats[view.t]?.name}`}
+          {room.phase !== "playing" ? "" : my ? (view.die ? (only !== null ? "" : t("اختر قطعة تحركها")) : t("اضغط النرد")) : t("دور {0}", room.seats[view.t]?.name)}
         </p>
       </div>
     </div>

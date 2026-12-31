@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import Prefs from "@/components/nawa/Prefs";
+import { BOOT } from "@/lib/nawa/boot";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,14 +12,15 @@ export const viewport: Viewport = { themeColor: "#08302e", width: "device-width"
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: BOOT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
       </head>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased"><Prefs>{children}</Prefs></body>
     </html>
   );
 }

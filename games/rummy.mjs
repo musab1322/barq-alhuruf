@@ -76,7 +76,7 @@ export function checkPlay(oldTable, hand, melded, table) {
       if (r.tiles.some((x) => old.has(x))) return { error: "النزول الأول يكون من قطعك فقط، بدون تغيير الطاولة" };
       points += r.points;
     }
-    if (points < OPENING) return { error: `النزول الأول يحتاج ${OPENING} نقطة، عندك ${points}`, points };
+    if (points < OPENING) return { error: "النزول الأول يحتاج {0} نقطة، عندك {1}", args: [OPENING, points], points };
   }
   return { table: read.map((x) => x.tiles), used, points };
 }
@@ -244,7 +244,7 @@ export default {
     }
     if (a.type !== "play") bad("حركة غير صحيحة");
     const r = checkPlay(s.table, s.hands[seat], s.melded[seat], a.table);
-    if (r.error) bad(r.error);
+    if (r.error) bad(r.error, r.args);
     s.table = r.table;
     s.fresh = r.used;
     s.hands[seat] = s.hands[seat].filter((x) => !r.used.includes(x));

@@ -1,9 +1,14 @@
 // أدوات مشتركة بين كل الألعاب. ملفات games/ بلا أي اعتماد على المتصفح أو الخادم.
 
 /** خطأ متوقع يظهر نصه للاعب (حركة غير مسموحة مثلاً) */
-export class GameError extends Error {}
-export const bad = (msg) => {
-  throw new GameError(msg);
+export class GameError extends Error {
+  constructor(msg, args = []) {
+    super(msg);
+    this.args = args; // قيم {0} و{1} في النص، حتى تُترجم الرسالة في الواجهة
+  }
+}
+export const bad = (msg, args) => {
+  throw new GameError(msg, args);
 };
 
 export const rint = (n) => Math.floor(Math.random() * n);

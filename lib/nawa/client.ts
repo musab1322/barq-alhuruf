@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { sounds } from "@/lib/sound";
+import { type Me, remember, session } from "./account";
+import { t } from "./i18n";
 import type { GameId, LobbyInfo, Room } from "./types";
 
 /** اتصال واحد بالخادم (/hub) لكل صفحات المنصة. الواجهة تعرض آخر حالة وصلت وترسل الأوامر فقط. */
@@ -13,6 +15,10 @@ export interface ToastItem {
 export interface Snapshot {
   status: "connecting" | "ready" | "offline";
   name: string;
+  me: Me | null;
+  /** صاحب الموقع مسجّل دخوله على هذا الجهاز، وعدد البلاغات الجديدة */
+  admin: boolean;
+  adminNew: number;
   room: Room | null;
   lobby: LobbyInfo | null;
   toasts: ToastItem[];
@@ -41,7 +47,7 @@ const write = (s: "localStorage" | "sessionStorage", k: string, v: string) => {
 };
 
 /** نفس الهوية لكل الجهاز، إلا إذا فتح تبويباً ثانياً فيكون لاعباً مستقلاً */
-async function claimToken(): Promise<string> {
+async function claimToken(device: string): Promise<string> {
   const hold = (id: string) =>
     new Promise<boolean>((ok) => {
       navigator.locks.request(`nawa-${id}`, { ifAvailable: true }, (lock) => {
@@ -49,15 +55,11 @@ async function claimToken(): Promise<string> {
         return lock ? new Promise(() => {}) : undefined; // يبقى محجوزاً حتى يُغلق التبويب
       });
     });
-  const mine = read("sessionStorage", "nawa_token") || read("localStorage", "nawa_token") || randomToken();
-  if (!navigator.locks) {
-    write("localStorage", "nawa_token", mine);
-    return mine;
-  }
+  const mine = read("sessionStorage", "nawa_token") || device;
+  if (!navigator.locks) return mine;
   for (let k = 0; k < 3; k++) {
     if (await hold(mine)) {
       write("sessionStorage", "nawa_token", mine);
-      if (!read("localStorage", "nawa_token")) write("localStorage", "nawa_token", mine);
       return mine;
     }
     await new Promise((r) => setTimeout(r, 150)); // التحديث السريع: الصفحة السابقة لم تترك القفل بعد
@@ -69,10 +71,11 @@ async function claimToken(): Promise<string> {
 }
 
 class Client {
-  snap: Snapshot = { status: "connecting", name: "", room: null, lobby: null, toasts: [], joinError: null, phrases: [], offset: 0 };
+  snap: Snapshot = { status: "connecting", name: "", me: null, admin: false, adminNew: 0, room: null, lobby: null, toasts: [], joinError: null, phrases: [], offset: 0 };
   private subs = new Set<() => void>();
   private ws: WebSocket | null = null;
   private token = "";
+  private device = "";
   private queue: object[] = [];
   private attempt = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -80,10 +83,16 @@ class Client {
 
   constructor() {
     this.snap.name = read("localStorage", "insan_name"); // نفس اسم برق الحروف
-    claimToken().then((t) => {
-      this.token = t;
-      this.open();
-    });
+    session()
+      .then((s) => {
+        this.device = s.token;
+        this.set({ me: s.me, name: s.me?.name || this.snap.name, admin: s.admin, adminNew: s.adminNew });
+        return claimToken(s.token);
+      })
+      .then((x) => {
+        this.token = x;
+        this.open();
+      });
     const wake = () => {
       if (document.visibilityState !== "visible" || !this.token || (this.ws && this.ws.readyState <= 1)) return;
       this.attempt = 0;
@@ -110,7 +119,7 @@ class Client {
     if (this.timer) clearTimeout(this.timer);
     const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/hub`);
     this.ws = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ t: "hello", token: this.token, name: this.snap.name || undefined }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: "hello", token: this.token, device: this.device, name: this.snap.name || undefined }));
     ws.onmessage = (e) => {
       try {
         this.on(JSON.parse(e.data));
@@ -142,17 +151,22 @@ class Client {
       case "room":
         this.set({ room: m.room, joinError: null, offset: m.now - Date.now() });
         break;
+      case "me":
+        if (!m.me) break;
+        remember(m.me);
+        this.set({ me: m.me, name: m.me.name });
+        break;
       case "left":
         this.set({ room: null });
         break;
       case "nojoin":
-        this.set({ joinError: m.text });
+        this.set({ joinError: t(m.text) });
         break;
       case "lobby":
         this.set({ lobby: { online: m.online, open: m.open, playing: m.playing }, offset: m.now - Date.now() });
         break;
       case "toast":
-        this.toast(m.text, m.kind);
+        this.toast(t(m.text, ...(m.args || [])), m.kind);
         if (m.kind === "error") sounds.error();
         break;
       case "handoff": {
@@ -169,12 +183,12 @@ class Client {
   send(m: { t: string; [k: string]: unknown }) {
     if (this.snap.status === "ready" && this.ws?.readyState === 1) this.raw(m);
     else if (m.t !== "act" && this.queue.length < 10) this.queue.push(m);
-    else this.toast("الاتصال منقطع، نحاول الرجوع…", "error");
+    else this.toast(t("الاتصال منقطع، نحاول الرجوع…"), "error");
   }
   toast(text: string, kind: ToastItem["kind"] = "info") {
-    const t = { id: Math.random(), text, kind };
-    this.set({ toasts: [...this.snap.toasts.filter((x) => x.text !== text), t].slice(-3) });
-    setTimeout(() => this.set({ toasts: this.snap.toasts.filter((x) => x !== t) }), 2800);
+    const item = { id: Math.random(), text, kind };
+    this.set({ toasts: [...this.snap.toasts.filter((x) => x.text !== text), item].slice(-3) });
+    setTimeout(() => this.set({ toasts: this.snap.toasts.filter((x) => x !== item) }), 2800);
   }
   setName(name: string) {
     const n = name.trim().slice(0, 16);
@@ -182,6 +196,14 @@ class Client {
     write("sessionStorage", "insan_name", n);
     this.set({ name: n });
     if (n) this.send({ t: "name", name: n });
+  }
+  /** بعد تعديل الحساب من الإعدادات */
+  setMe(me: Me) {
+    remember(me);
+    this.set({ me, name: me.name });
+  }
+  setAdmin(admin: boolean, adminNew = 0) {
+    this.set({ admin, adminNew });
   }
   lobby(on: boolean) {
     this.wantLobby = on;
@@ -204,7 +226,7 @@ class Client {
 let client: Client | null = null;
 export type NawaClient = Client;
 
-const EMPTY: Snapshot = { status: "connecting", name: "", room: null, lobby: null, toasts: [], joinError: null, phrases: [], offset: 0 };
+const EMPTY: Snapshot = { status: "connecting", name: "", me: null, admin: false, adminNew: 0, room: null, lobby: null, toasts: [], joinError: null, phrases: [], offset: 0 };
 const noop = () => () => {};
 
 /** null حتى يعمل المتصفح (الصفحات تُبنى مسبقاً على الخادم) */
