@@ -6,7 +6,7 @@ import { PERIODS } from "../games/points.mjs";
 import { cleanName, newId, validToken } from "./store.mjs";
 
 const MB = 1024 * 1024;
-export const LIMITS = { chunk: 4 * MB, image: 8 * MB, video: 80 * MB, files: 3, text: 2000 };
+export const LIMITS = { chunk: MB, image: 8 * MB, video: 80 * MB, files: 3, text: 2000 };
 const STATUSES = ["new", "doing", "done"];
 const YEAR = 400 * 24 * 3600;
 
