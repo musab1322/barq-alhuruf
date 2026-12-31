@@ -2,11 +2,24 @@
 
 @theme {
   --font-sans: "Tajawal", system-ui, sans-serif;
+  --font-display: "Lalezar", "Tajawal", system-ui, sans-serif;
+  /* نوى: طاولة لعب خضراء، وورق فاتح، وذهب التمر */
+  --color-felt-950: #052322;
+  --color-felt-900: #08302e;
+  --color-felt-800: #0c403d;
+  --color-felt-700: #13544f;
+  --color-felt-600: #1d6b64;
+  --color-paper: #fffdf7;
+  --color-line: #e4e0d2;
+  --color-ink: #14292b;
+  --color-soft: #56696a;
+  --color-gold: #ffc53d;
+  --color-gold-deep: #e39a00;
 }
 
 html,
 body {
-  background: #0f172a;
+  background: var(--color-felt-900);
 }
 
 @keyframes pop {
@@ -22,4 +35,62 @@ body {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-8px); }
   75% { transform: translateX(8px); }
+}
+@keyframes stroke {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes fall {
+  0% { transform: translateY(calc(var(--fall) * -1)); }
+  70% { transform: translateY(0); }
+  84% { transform: translateY(-9%); }
+  100% { transform: translateY(0); }
+}
+@keyframes land {
+  from { transform: translateY(-40px) rotate(-8deg) scale(1.12); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes halo {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+@keyframes tumble {
+  from { transform: rotate(-200deg) scale(0.7); }
+  to { transform: none; }
+}
+
+@layer components {
+  .nw-btn {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-lg font-bold transition duration-150 active:brightness-90 disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .nw-gold {
+    @apply bg-gold text-ink shadow-[0_3px_0_var(--color-gold-deep)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_var(--color-gold-deep)];
+  }
+  .nw-line {
+    @apply border-2 border-line bg-white text-ink hover:border-felt-600;
+  }
+  .nw-dark {
+    @apply bg-white/12 text-white hover:bg-white/20;
+  }
+  .nw-panel {
+    @apply rounded-2xl bg-paper p-5 text-ink sm:p-6;
+  }
+  .nw-input {
+    @apply min-h-12 w-full rounded-xl border-2 border-line bg-white px-4 py-2 text-lg text-ink outline-none placeholder:text-soft/80 focus:border-felt-600;
+  }
+}
+
+.nw :focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nw *,
+  .nw *::before,
+  .nw *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

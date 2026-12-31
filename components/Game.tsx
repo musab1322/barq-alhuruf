@@ -4,6 +4,7 @@ import confetti from "canvas-confetti";
 import {
   Check,
   CheckCircle2,
+  ChevronRight,
   Copy,
   Crown,
   Flag,
@@ -15,6 +16,7 @@ import {
   Plus,
   RotateCcw,
   Share2,
+  Shuffle,
   Sparkles,
   MessageCircle,
   Pencil,
@@ -48,7 +50,9 @@ export default function Game() {
     const p = new URLSearchParams(location.search);
     const r = p.get("r");
     const local = p.has("local");
-    if (r && p.has("screen")) e.watch(r, local);
+    const match = takeMatch(r);
+    if (match && e.myName) startMatch(e, match);
+    else if (r && p.has("screen")) e.watch(r, local);
     else if (r && e.myName && (e.savedRoom() === r || e.recentRooms().includes(r))) e.join(r, local, isNamedRoom(r));
     return () => {
       un();
@@ -56,7 +60,7 @@ export default function Game() {
   }, []);
   if (!engine) return <Shell><div className="py-20 text-center text-white/70"><Loader2 className="mx-auto animate-spin" /></div></Shell>;
   return (
-    <Shell>
+    <Shell bare={engine.viewer}>
       <Screen e={engine} />
       {engine.S && engine.room && !engine.viewer && !engine.kicked && <Chat e={engine} S={engine.S} />}
       <Toasts e={engine} />
@@ -64,10 +68,53 @@ export default function Game() {
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+/** مطابقة مع مجهولين من ألعاب نوى: الكل يدخل نفس الرمز، والمنشئ يفتح الغرفة ويبدأ لما يصلون */
+interface Match {
+  code: string;
+  host: boolean;
+  count: number;
+  at: number;
+}
+function takeMatch(room: string | null): Match | null {
+  try {
+    const m = JSON.parse(sessionStorage.getItem("nawa_match") || "null") as Match | null;
+    if (!m || m.code !== room) return null;
+    sessionStorage.removeItem("nawa_match");
+    return Date.now() - m.at < 30000 ? m : null;
+  } catch {
+    return null;
+  }
+}
+function startMatch(e: Engine, m: Match) {
+  if (!m.host) return e.join(m.code, false);
+  e.create(false, m.code);
+  const t0 = Date.now();
+  const iv = setInterval(() => {
+    if (!e.S || e.S.phase !== "lobby") return clearInterval(iv);
+    const here = e.S.order.filter((id) => e.online.includes(id)).length;
+    const waited = Date.now() - t0;
+    // نبدأ لما يكتمل العدد، أو بعد 10 ثوانٍ إذا تأخر أحد
+    if (here >= m.count || (waited > 10000 && here >= 2)) {
+      clearInterval(iv);
+      e.startGame();
+    } else if (waited > 30000) {
+      clearInterval(iv);
+      e.toast("ما وصل اللاعبون. شارك الرمز أو ابحث من جديد", "error");
+    }
+  }, 500);
+}
+
+function Shell({ children, bare }: { children: React.ReactNode; bare?: boolean }) {
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_15%_0%,#7c3aed_0,transparent_45%),radial-gradient(circle_at_100%_100%,#f97316_0,transparent_40%),linear-gradient(160deg,#1e1b4b,#0f172a)] px-4 py-6 text-slate-800">
-      <div className="mx-auto max-w-3xl">{children}</div>
+      <div className="mx-auto max-w-3xl">
+        {!bare && (
+          <a href="/" className="mb-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-white/85 hover:text-white">
+            <ChevronRight className="h-5 w-5" aria-hidden /> ألعاب نوى
+          </a>
+        )}
+        {children}
+      </div>
       <Credit />
     </div>
   );
@@ -287,6 +334,9 @@ function Home({ e }: { e: Engine }) {
           <button className={`${linkRoom || recent.length ? btnGhost : btnMain} w-full`} onClick={() => ok() && e.create(local)}>
             <Sparkles className="h-5 w-5" /> إنشاء غرفة جديدة
           </button>
+          <a className={`${btnGhost} w-full`} href="/play/barq">
+            <Shuffle className="h-5 w-5" /> العب مع مجهولين
+          </a>
         </div>
         {!linkRoom && (
           <>
