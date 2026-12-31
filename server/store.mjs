@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { DAILY_CAP, periodStart } from "../games/points.mjs";
 
 const MIN = 60e3;
+const CHAT = "SELECT c.id, c.sender \"from\", c.peer \"to\", c.text, c.at, a.name, a.avatar av FROM chat c JOIN accounts a ON a.id = c.sender";
 const hash = (t) => createHash("sha256").update(t).digest("hex");
 export const newId = (n = 9) => randomBytes(n).toString("base64url");
 export const validToken = (t) => typeof t === "string" && /^[\w-]{16,64}$/.test(t);
@@ -34,6 +35,12 @@ export function createStore(dir) {
     CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY, account TEXT, name TEXT NOT NULL, type TEXT NOT NULL, text TEXT NOT NULL, page TEXT NOT NULL, agent TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', reply TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS reports_account ON reports(account);
     CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, report INTEGER NOT NULL REFERENCES reports(id) ON DELETE CASCADE, mime TEXT NOT NULL, size INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS chat (id INTEGER PRIMARY KEY, sender TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, peer TEXT REFERENCES accounts(id) ON DELETE CASCADE, text TEXT NOT NULL, at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS chat_sender ON chat(sender, peer, id);
+    CREATE INDEX IF NOT EXISTS chat_peer ON chat(peer, sender, id);
+    CREATE TABLE IF NOT EXISTS chat_read (account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, peer TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, last INTEGER NOT NULL, PRIMARY KEY (account, peer));
+    CREATE TABLE IF NOT EXISTS blocks (account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, peer TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, PRIMARY KEY (account, peer));
+    CREATE TABLE IF NOT EXISTS mutes (account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, at INTEGER NOT NULL);
   `);
   const cache = new Map();
   const q = (sql) => {
@@ -106,6 +113,12 @@ export function createStore(dir) {
         if (old && old !== m.account && !q("SELECT 1 FROM devices WHERE account = ?").get(old)) {
           q("UPDATE scores SET account = ? WHERE account = ?").run(m.account, old);
           q("UPDATE reports SET account = ? WHERE account = ?").run(m.account, old);
+          q("DELETE FROM chat WHERE (sender = ? AND peer = ?) OR (sender = ? AND peer = ?)").run(old, m.account, m.account, old);
+          q("UPDATE chat SET sender = ? WHERE sender = ?").run(m.account, old);
+          q("UPDATE chat SET peer = ? WHERE peer = ?").run(m.account, old);
+          for (const x of ["blocks", "mutes"]) q(`UPDATE OR IGNORE ${x} SET account = ? WHERE account = ?`).run(m.account, old);
+          q("UPDATE OR IGNORE blocks SET peer = ? WHERE peer = ?").run(m.account, old);
+          q("DELETE FROM blocks WHERE account = peer").run();
           dropAvatar(account(old).avatar);
           q("DELETE FROM accounts WHERE id = ?").run(old);
         }
@@ -160,14 +173,43 @@ export function createStore(dir) {
     filePath: (id) => join(dir, "reports", id),
     mediaBytes: () => q("SELECT COALESCE(SUM(size), 0) b FROM files").get().b,
 
+    // ---------- الشات ----------
+    addChat(from, to, text) {
+      const id = Number(q("INSERT INTO chat (sender, peer, text, at) VALUES (?, ?, ?, ?)").run(from, to, text, Date.now()).lastInsertRowid);
+      return q(`${CHAT} WHERE c.id = ?`).get(id);
+    },
+    chatAll: () => q(`${CHAT} WHERE c.peer IS NULL ORDER BY c.id DESC LIMIT 60`).all().reverse(),
+    thread: (me, id) => q(`${CHAT} WHERE (c.sender = ? AND c.peer = ?) OR (c.sender = ? AND c.peer = ?) ORDER BY c.id DESC LIMIT 100`).all(me, id, id, me).reverse(),
+    /** رسالة يحق لي رؤيتها: عامة أو أنا طرف فيها */
+    chatFor: (me, id) => q(`${CHAT} WHERE c.id = ? AND (c.peer IS NULL OR c.peer = ? OR c.sender = ?)`).get(id, me, me),
+    threads: (me) =>
+      q(`SELECT a.id, a.name, a.avatar av, c.text, c.at, c.sender = ?1 mine,
+          (SELECT COUNT(*) FROM chat u WHERE u.sender = a.id AND u.peer = ?1 AND u.id > COALESCE((SELECT last FROM chat_read WHERE account = ?1 AND peer = a.id), 0)) unread
+        FROM (SELECT CASE WHEN sender = ?1 THEN peer ELSE sender END other, MAX(id) last FROM chat WHERE peer IS NOT NULL AND (sender = ?1 OR peer = ?1) GROUP BY other ORDER BY last DESC LIMIT 40) t
+        JOIN chat c ON c.id = t.last JOIN accounts a ON a.id = t.other
+        WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE account = ?1 AND peer = a.id) ORDER BY c.id DESC`).all(me),
+    readThread: (me, id) =>
+      q("INSERT INTO chat_read (account, peer, last) SELECT ?1, a.id, COALESCE((SELECT MAX(id) FROM chat), 0) FROM accounts a WHERE a.id = ?2 ON CONFLICT(account, peer) DO UPDATE SET last = excluded.last").run(me, id),
+    block: (me, id, on) => (on ? q("INSERT OR IGNORE INTO blocks (account, peer) VALUES (?, ?)") : q("DELETE FROM blocks WHERE account = ? AND peer = ?")).run(me, id),
+    isBlocked: (me, id) => !!q("SELECT 1 FROM blocks WHERE account = ? AND peer = ?").get(me, id),
+    blocked: (me) => q("SELECT a.id, a.name, a.avatar av FROM blocks b JOIN accounts a ON a.id = b.peer WHERE b.account = ?").all(me),
+    muted: (id) => !!q("SELECT 1 FROM mutes WHERE account = ?").get(id),
+    /** منع من الشات: تُحذف رسائله العامة أيضاً */
+    mute(id, on) {
+      if (!on) return q("DELETE FROM mutes WHERE account = ?").run(id);
+      q("INSERT OR IGNORE INTO mutes (account, at) VALUES (?, ?)").run(id, Date.now());
+      q("DELETE FROM chat WHERE sender = ? AND peer IS NULL").run(id);
+    },
+
     // ---------- إدارة ----------
     players: (find) =>
-      q("SELECT a.id, a.name, a.avatar, a.seen, COALESCE((SELECT SUM(pts) FROM scores WHERE account = a.id), 0) pts FROM accounts a WHERE instr(a.name, ?) > 0 OR ? = '' ORDER BY substr(a.avatar, 1, 1) = 'u' DESC, a.seen DESC LIMIT 60").all(find, find),
-    /** حذف رفع لم يكتمل، ورموز منتهية */
+      q("SELECT a.id, a.name, a.avatar, a.seen, EXISTS (SELECT 1 FROM mutes WHERE account = a.id) muted, COALESCE((SELECT SUM(pts) FROM scores WHERE account = a.id), 0) pts FROM accounts a WHERE instr(a.name, ?) > 0 OR ? = '' ORDER BY substr(a.avatar, 1, 1) = 'u' DESC, a.seen DESC LIMIT 60").all(find, find),
+    /** حذف رفع لم يكتمل، ورموز منتهية، ورسائل شات أقدم من 30 يوماً */
     sweep() {
       const old = Date.now() - 60 * MIN;
       for (const f of q("SELECT f.id FROM files f JOIN reports r ON r.id = f.report WHERE f.done = 0 AND r.at < ?").all(old)) this.dropFile(f.id);
       q("DELETE FROM moves WHERE until < ?").run(Date.now());
+      q("DELETE FROM chat WHERE at < ?").run(Date.now() - 30 * 24 * 60 * MIN);
     },
     close: () => db.close(),
   };

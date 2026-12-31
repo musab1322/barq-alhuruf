@@ -21,6 +21,8 @@ export interface GameMeta {
 export interface Seat {
   name: string;
   av?: string;
+  /** معرّف الحساب، لمراسلته */
+  acc?: string;
   bot: boolean;
   on: boolean;
   auto: boolean; // الكمبيوتر يلعب عنه مؤقتاً
@@ -56,7 +58,7 @@ export interface Room<V = unknown> {
   you: number;
   seats: Seat[];
   again: number[];
-  chat: { id: number; seat: number; name: string; text: string }[];
+  chat: { id: number; mine: boolean; acc?: string; name: string; text: string }[];
   over: { winners: number[] | null; scores?: number[]; reason?: string; points?: Record<string, number> } | null;
   turn?: number | null;
   turnEndsAt?: number | null;

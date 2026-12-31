@@ -27,6 +27,7 @@ npm run build && npm start
 ```
 server.mjs            نقطة التشغيل: Next.js + WebSocket
 server/hub.mjs        الغرف والمطابقة والأدوار والمؤقتات لكل الألعاب (/hub)
+server/chat.mjs       الشات العام ومراسلة لاعب، والحظر والتبليغ
 server/relay.mjs      غرف برق الحروف (/ws)
 server/persist.mjs    حفظ الغرف على القرص
 server/store.mjs      SQLite: الحسابات والنقاط والبلاغات

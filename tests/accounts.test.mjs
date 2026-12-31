@@ -205,3 +205,59 @@ test("برق الحروف: نقاط مرة واحدة ومن المضيف فقط
   }
   assert.equal(store.points(acc), 30);
 });
+
+test("الشات: عام وخاص، وحظر وتبليغ ومنع من الإدارة", async () => {
+  const join = async (x) => {
+    const ws = new WebSocket(`ws://${base}/hub`);
+    const c = { msgs: [], send: (m) => ws.send(JSON.stringify(m)) };
+    ws.on("message", (d) => c.msgs.push(JSON.parse(d)));
+    c.until = async (f) => {
+      for (let k = 0; k < 150; k++) {
+        const m = c.msgs.findLast(f);
+        if (m) return m;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      throw new Error(`مهلة: ${f}`);
+    };
+    await new Promise((r) => ws.on("open", r));
+    c.send({ t: "hello", token: tok(`tab-${x}`), device: tok(`ch-${x}`), name: x });
+    c.id = (await c.until((m) => m.t === "me")).me.id;
+    c.send({ t: "social", on: true });
+    await c.until((m) => m.t === "all");
+    return c;
+  };
+  const [a, b, z] = await Promise.all(["chA", "chB", "chC"].map(join));
+  await a.until((m) => m.t === "people" && m.list.length >= 3);
+  a.send({ t: "msg", text: "سلام <b>للجميع" });
+  assert.equal((await b.until((m) => m.t === "msg")).m.text, "سلام b للجميع");
+  // خاص: يصل للطرفين فقط، وغير المقروء يُحسب ثم يصفّر
+  a.send({ t: "msg", to: b.id, text: "بيننا" });
+  await b.until((m) => m.t === "msg" && m.m.text === "بيننا");
+  await b.until((m) => m.t === "dms" && m.list[0]?.unread === 1);
+  b.send({ t: "thread", with: a.id });
+  assert.equal((await b.until((m) => m.t === "thread")).list.length, 1);
+  assert.equal((await b.until((m) => m.t === "dms" && m.list[0]?.unread === 0)).list[0].text, "بيننا");
+  z.send({ t: "thread", with: a.id });
+  assert.equal((await z.until((m) => m.t === "thread")).list.length, 0);
+  assert.ok(!z.msgs.some((m) => m.m?.text === "بيننا"));
+  // روابط وأرقام
+  for (const text of ["زوروا example.com", "رقمي ٠٥٥ ١٢٣ ٤٥٦٧"]) z.send({ t: "msg", text });
+  await z.until((m) => m.t === "toast" && /الروابط/.test(m.text));
+  // حظر
+  b.send({ t: "block", id: a.id, on: true });
+  await b.until((m) => m.t === "dms" && m.blocked.length === 1);
+  a.send({ t: "msg", to: b.id, text: "ثانية" });
+  await a.until((m) => m.t === "toast" && /ما تقدر/.test(m.text));
+  // تبليغ ثم منع
+  const id = (await z.until((m) => m.t === "msg")).m.id;
+  z.send({ t: "flag", id });
+  await z.until((m) => m.t === "toast" && m.kind === "success");
+  const cookie = (await call("POST", "admin/login", { data: { key: "test-admin-key" } })).res.headers.get("set-cookie").split(";")[0];
+  const rep = (await call("GET", "admin/reports", { headers: { cookie } })).list[0];
+  assert.equal(rep.page, `chat:${a.id}`);
+  await call("POST", `admin/players/${a.id}`, { data: { mute: true }, headers: { cookie, "x-nawa": "1" } });
+  await b.until((m) => m.t === "all" && !m.list.some((x) => x.from === a.id));
+  a.send({ t: "msg", text: "رجعت" });
+  await a.until((m) => m.t === "toast" && /الإدارة/.test(m.text));
+  assert.ok(!store.chatAll().some((x) => x.from === a.id));
+});

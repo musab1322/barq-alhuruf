@@ -8,6 +8,7 @@ import { LOGIC } from "../games/index.mjs";
 import { gameById, LEVELS, WAITS } from "../games/meta.mjs";
 import { BOT_POINTS, PER_EXTRA_PLAYER, WIN_POINTS } from "../games/points.mjs";
 import { GameError } from "../games/util.mjs";
+import { cleanText, createChat, unsafe } from "./chat.mjs";
 import { cleanName as trimName, validToken } from "./store.mjs";
 
 const cleanName = (n) => trimName(n) || "لاعب";
@@ -50,6 +51,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1, sto
   const humans = (r) => r.seats.filter((x) => !x.bot);
   const seatOf = (r, p) => r.seats.findIndex((x) => !x.bot && x.token === p.token);
   const roomOf = (p) => (p.code ? rooms.get(p.code) : null);
+  const chat = createChat({ store, people, wss, send, tell, say, roomOf });
   const digits = (n) => String(randomInt(10 ** (n - 1), 10 ** n));
 
   function newCode() {
@@ -78,9 +80,9 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1, sto
         expired: r.expired,
         round: r.round,
         you: i,
-        seats: r.seats.map((x) => ({ name: x.name, av: x.av, bot: !!x.bot, on: !!x.bot || online(x), auto: !!x.auto, wins: x.wins, gone: !!x.gone })),
+        seats: r.seats.map((x) => ({ name: x.name, av: x.av, acc: x.bot ? undefined : x.acc, bot: !!x.bot, on: !!x.bot || online(x), auto: !!x.auto, wins: x.wins, gone: !!x.gone })),
         again: r.again,
-        chat: r.chat,
+        chat: r.chat.map(({ tok, ...x }) => ({ ...x, mine: !!tok && tok === r.seats[i].token })),
         over: r.over,
         draws: r.draws,
       },
@@ -546,18 +548,15 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1, sto
       const r = roomOf(p);
       if (!r) return;
       const i = seatOf(r, p);
-      let text = String(m.text || "").replace(/[\p{Cc}<>]/gu, "").trim().slice(0, 120);
-      // مع مجهولين: عبارات جاهزة فقط
-      if (r.kind === "public" && !PHRASES.includes(text)) return say(p, "مع المجهولين العبارات الجاهزة فقط");
+      const text = cleanText(m.text);
       if (!text || i < 0) return;
-      const now = Date.now();
-      p.chats = (p.chats || []).filter((x) => now - x < 10000);
-      if (p.chats.length >= 5) return say(p, "شوي شوي على الشات 🙂");
-      p.chats.push(now);
+      if (r.kind === "public" && unsafe(text)) return say(p, "الروابط وأرقام الجوال ممنوعة في الشات");
+      if (!chat.allow(p)) return;
       r.chatId = (r.chatId || 0) + 1;
-      r.chat = [...r.chat, { id: r.chatId, seat: i, name: r.seats[i].name, text }].slice(-40);
+      r.chat = [...r.chat, { id: r.chatId, tok: p.token, acc: p.acc ?? undefined, name: r.seats[i].name, text }].slice(-40);
       sync(r);
     },
+    ...chat.handlers,
   };
 
   wss.on("connection", (ws) => {
@@ -593,6 +592,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1, sto
         if (r) sync(r);
         else p.code = null;
         send(ws, { t: "ready", room: r ? { code: r.code, game: r.game } : null, phrases: PHRASES });
+        chat.hello(p);
         return;
       }
       if (!p || !Object.hasOwn(handlers, m.t)) return;
@@ -639,6 +639,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1, sto
       lobbyDirty = false;
       const data = JSON.stringify(lobbyMsg());
       for (const ws of wss.clients) if (ws.lobby && ws.readyState === 1) ws.send(data);
+      chat.broadcast();
     }, 800),
   ];
 
@@ -646,6 +647,7 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1, sto
     wss,
     rooms,
     refresh,
+    reloadChat: chat.reload,
     /** هذا الجهاز انتقل لحساب آخر */
     relink(device, acc, old) {
       for (const p of people.values())
