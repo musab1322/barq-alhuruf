@@ -2,6 +2,7 @@
 //   /ws   غرف «برق الحروف» (server/relay.mjs)
 //   /n/   الحسابات والنقاط والبلاغات ولوحة الإدارة (server/api.mjs)
 //   /hub  الغرف والمطابقة لباقي الألعاب (server/hub.mjs)
+import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import next from "next";
 import { createApi } from "./server/api.mjs";
@@ -48,6 +49,21 @@ setInterval(() => {
 await app.prepare();
 const upgrade = app.getUpgradeHandler();
 
+/** Next يطلب من شبكة التوزيع حفظ الصفحات سنة، فتبقى النسخة القديمة بعد كل نشر. نطلب التأكد من الخادم كل مرة */
+function fresh(res) {
+  const set = res.setHeader;
+  res.setHeader = function (k, v) {
+    return set.call(this, k, k.toLowerCase() === "cache-control" && /s-maxage/.test(String(v)) ? "private, no-cache" : v);
+  };
+}
+
+/** صفحة قديمة محفوظة تطلب ملفاً من نسخة سابقة: نحدّثها مرة واحدة. الكوكي يجعل شبكة التوزيع تتجاوز النسخة المحفوظة */
+const HEAL = 'if(!/nawa_fresh=1/.test(document.cookie)){document.cookie="nawa_fresh=1;path=/;max-age=600;samesite=lax";if(/nawa_fresh=1/.test(document.cookie))location.reload()}';
+function stale(url) {
+  const m = /^\/_next\/static\/((?:[\w~-]+\/)*[\w.~-]+\.js)(?:\?|$)/.exec(url);
+  return !!m && !existsSync(`.next/static/${m[1]}`);
+}
+
 const server = createServer((req, res) => {
   if (req.url === "/healthz") {
     res.writeHead(200, { "content-type": "text/plain" });
@@ -55,6 +71,12 @@ const server = createServer((req, res) => {
     return;
   }
   if (req.url.startsWith("/n/")) return void api.handle(req, res);
+  if (!dev && !req.url.startsWith("/_next/static/")) fresh(res);
+  else if (!dev && stale(req.url)) {
+    res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store" });
+    res.end(HEAL);
+    return;
+  }
   handle(req, res);
 });
 
