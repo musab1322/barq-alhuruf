@@ -116,7 +116,8 @@ export function createApi({ store, hub, adminKey = "", mediaMax = 2048 * MB }) {
       const b = await json(req);
       const saved = cookies(req).nawa_dev;
       const token = validToken(b.token) ? b.token : validToken(saved) ? saved : randomBytes(24).toString("base64url");
-      res.setHeader("set-cookie", `nawa_dev=${token}; Path=/n/; Max-Age=${YEAR}; HttpOnly; SameSite=Lax${secure(req)}`);
+      // nawa_fresh: أي كوكي على الصفحات يجعل شبكة التوزيع تتجاوز النسخ القديمة التي حفظتها قبل إصلاح server.mjs
+      res.setHeader("set-cookie", [`nawa_dev=${token}; Path=/n/; Max-Age=${YEAR}; HttpOnly; SameSite=Lax${secure(req)}`, `nawa_fresh=1; Path=/; Max-Age=${YEAR}; SameSite=Lax${secure(req)}`]);
       const admin = isAdmin(req);
       return { token, me: full(store.byToken(token)) || null, admin, adminNew: admin ? store.reportCounts().new || 0 : 0 };
     },
