@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
-import { Inbox, MessageSquareWarning, Trophy, Volume2, VolumeX } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ChevronRight, Inbox, MessageSquareWarning, Trophy, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t } from "@/lib/nawa/i18n";
-import type { Snapshot } from "@/lib/nawa/client";
+import { type Snapshot, useNawa } from "@/lib/nawa/client";
 import { isMuted, setMuted, sounds } from "@/lib/sound";
 import { Mark } from "./Art";
 import Avatar from "./Avatar";
+import Chat from "./Chat";
 
 export function MuteButton() {
   const [m, set] = useState(false);
@@ -27,12 +29,30 @@ export function MuteButton() {
   );
 }
 
-/** table: طاولة اللعب، خضراء في المظهرين وبدون روابط جانبية */
-export default function Shell({ s, children, wide, slim: table }: { s: Snapshot; children: React.ReactNode; wide?: boolean; slim?: boolean }) {
+/** table: طاولة اللعب، خضراء في المظهرين وبدون روابط جانبية. onBack: سؤال قبل ترك اللعبة بدل الرجوع مباشرة */
+export default function Shell({ s, children, wide, slim: table, onBack }: { s: Snapshot; children: React.ReactNode; wide?: boolean; slim?: boolean; onBack?: () => void }) {
+  const home = usePathname() === "/";
+  const { c, s: live } = useNawa();
+  const back = "flex h-11 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-on/10 ps-2 pe-3.5 font-bold whitespace-nowrap hover:bg-on/20";
+  const backIn = (
+    <>
+      <ChevronRight className="h-6 w-6 ltr:-scale-x-100" aria-hidden /> {t("قائمة الألعاب")}
+    </>
+  );
   return (
     <div className={`nw flex min-h-dvh flex-col bg-ground text-on ${table ? "nw-table" : ""}`}>
-      <header className={`mx-auto flex w-full items-center gap-2 px-4 ${table ? "py-2" : "py-4"} ${wide ? "max-w-6xl" : "max-w-3xl"}`}>
-        <Link href="/" className="flex items-center gap-2 rounded-xl" aria-label={t("ألعاب نوى، الصفحة الرئيسية")}>
+      <header className={`mx-auto flex w-full items-center gap-1.5 px-4 sm:gap-2 ${table ? "py-2" : "py-4"} ${wide ? "max-w-6xl" : "max-w-3xl"}`}>
+        {!home &&
+          (onBack ? (
+            <button className={back} onClick={onBack}>
+              {backIn}
+            </button>
+          ) : (
+            <Link href="/" className={back}>
+              {backIn}
+            </Link>
+          ))}
+        <Link href="/" className={`flex items-center gap-2 rounded-xl ${home ? "" : "max-sm:hidden"}`} aria-label={t("ألعاب نوى، الصفحة الرئيسية")}>
           <Mark />
           <span className="font-display text-2xl leading-none whitespace-nowrap">{t("ألعاب نوى")}</span>
         </Link>
@@ -55,7 +75,10 @@ export default function Shell({ s, children, wide, slim: table }: { s: Snapshot;
             </Link>
           </>
         )}
-        <MuteButton />
+        {c && <Chat c={c} s={live} />}
+        <span className={home || table ? "" : "max-sm:hidden"}>
+          <MuteButton />
+        </span>
         {!table && (
           <Link href="/settings" className="grid h-11 w-11 place-items-center rounded-full" aria-label={t("حسابي والإعدادات")}>
             <Avatar av={s.me?.avatar} className="h-10 w-10" />

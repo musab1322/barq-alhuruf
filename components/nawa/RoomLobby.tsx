@@ -1,10 +1,9 @@
 "use client";
-import { Bot, Copy, Crown, Hourglass, LogOut, Play, Share2, X } from "lucide-react";
+import { Bot, Copy, Crown, Hourglass, LogOut, MessageCircle, Play, Share2, X } from "lucide-react";
 import { type NawaClient, roomPath, useCountdown } from "@/lib/nawa/client";
 import { countText } from "@/lib/nawa/games";
 import type { GameMeta, Room } from "@/lib/nawa/types";
 import Avatar from "./Avatar";
-import Chat from "./Chat";
 import { Choice } from "./GamePage";
 import { t } from "@/lib/nawa/i18n";
 
@@ -69,8 +68,13 @@ export default function RoomLobby({ c, room, g }: { c: NawaClient; room: Room; g
               {i === room.you && <span className="text-sm font-medium text-soft">{t("أنت")}</span>}
               {i === room.host && <Crown className="h-4 w-4 text-gold-deep" aria-label={t("منشئ الغرفة")} />}
               {!x.on && <span className="text-sm font-medium text-soft">{t("غير متصل")}</span>}
+              {x.acc && i !== room.you && (
+                <button className="ms-auto grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-lg text-accent hover:bg-line" aria-label={t("تحدث مع {0}", x.name)} onClick={() => c.openThread(x.acc!)}>
+                  <MessageCircle className="h-5 w-5" aria-hidden />
+                </button>
+              )}
               {host && !pub && i !== room.you && (
-                <button className="ms-auto grid h-11 w-11 cursor-pointer place-items-center rounded-lg text-soft hover:bg-bad/10 hover:text-bad" aria-label={t("إخراج {0}", x.name)} onClick={() => c.send({ t: "kick", seat: i })}>
+                <button className="grid h-11 w-11 cursor-pointer place-items-center rounded-lg text-soft hover:bg-bad/10 hover:text-bad" aria-label={t("إخراج {0}", x.name)} onClick={() => c.send({ t: "kick", seat: i })}>
                   <X className="h-5 w-5" aria-hidden />
                 </button>
               )}
@@ -117,7 +121,6 @@ export default function RoomLobby({ c, room, g }: { c: NawaClient; room: Room; g
       <button className="nw-btn w-full text-bad hover:bg-bad/10" onClick={() => c.leave()}>
         <LogOut className="h-5 w-5" aria-hidden /> {pub ? t("إلغاء البحث") : t("مغادرة الغرفة")}
       </button>
-      <Chat c={c} room={room} />
     </div>
   );
 }

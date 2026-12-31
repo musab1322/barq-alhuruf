@@ -273,6 +273,10 @@ export function createApi({ store, hub, adminKey = "", mediaMax = 2048 * MB }) {
       if (!store.account(id)) fail(404, "غير موجود");
       if (b.reset === "avatar") store.setAvatar(id, "p:0");
       if (b.reset === "name") store.setName(id, "لاعب");
+      if (typeof b.mute === "boolean") {
+        store.mute(id, b.mute);
+        hub.reloadChat();
+      }
       hub.refresh(id);
       return { ok: true };
     },

@@ -26,6 +26,7 @@ interface Player {
   name: string;
   avatar: string;
   seen: number;
+  muted: number;
   pts: number;
 }
 const TABS: { id: Status | "all"; name: string }[] = [
@@ -187,17 +188,19 @@ function Card({ r, c, reload }: { r: Report; c: NawaClient; reload: () => void }
     setBusy(false);
   };
   const save = (status: Status) => run(() => api("PATCH", `admin/reports/${r.id}`, { status, reply }), "تم الحفظ");
+  const about = r.page.startsWith("chat:") ? r.page.slice(5) : "";
   const Icon = r.type === "bug" ? Bug : Lightbulb;
   return (
     <li className="nw-panel space-y-4">
       <div>
         <div className="flex items-center gap-2 text-lg font-bold">
-          <Icon className="h-5 w-5 text-accent" aria-hidden /> {r.type === "bug" ? "مشكلة" : "اقتراح"} من {r.name}
+          <Icon className="h-5 w-5 text-accent" aria-hidden /> {about ? "رسالة شات، البلاغ" : r.type === "bug" ? "مشكلة" : "اقتراح"} من {r.name}
           <span className="ms-auto text-sm font-medium text-soft">رقم {r.id}</span>
         </div>
         <p className="text-sm text-soft">
-          {when(r.at)} · {device(r.agent)}
-          {r.page && (
+          {when(r.at)}
+          {!about && ` · ${device(r.agent)}`}
+          {r.page && !about && (
             <>
               {" · من صفحة "}
               <bdi dir="ltr">{r.page}</bdi>
@@ -229,6 +232,11 @@ function Card({ r, c, reload }: { r: Report; c: NawaClient; reload: () => void }
         <textarea id={`rep-${r.id}`} className="nw-input min-h-20" maxLength={1000} value={reply} onChange={(e) => setReply(e.target.value)} />
       </div>
       <div className="flex flex-wrap gap-2">
+        {about && (
+          <button className="nw-btn nw-line w-full text-bad" disabled={busy} onClick={() => run(() => api("POST", `admin/players/${about}`, { mute: true }), "تم منعه من الشات")}>
+            امنع صاحب الرسالة من الشات
+          </button>
+        )}
         {r.status !== "done" && (
           <button className="nw-btn nw-gold flex-1" disabled={busy} onClick={() => save("done")}>
             تم الحل
@@ -267,8 +275,9 @@ function Players({ c }: { c: NawaClient }) {
     const x = setTimeout(load, 250);
     return () => clearTimeout(x);
   }, [load]);
-  const reset = (id: string, what: "name" | "avatar") =>
-    api("POST", `admin/players/${id}`, { reset: what }).then(
+  const reset = (id: string, what: "name" | "avatar") => edit(id, { reset: what });
+  const edit = (id: string, body: object) =>
+    api("POST", `admin/players/${id}`, body).then(
       () => {
         c.toast("تم", "success");
         load();
@@ -295,7 +304,7 @@ function Players({ c }: { c: NawaClient }) {
                   {pointsText(p.pts)} · {when(p.seen)}
                 </span>
               </span>
-              <span className="flex gap-2">
+              <span className="flex flex-wrap gap-2">
                 {p.avatar.startsWith("u:") && (
                   <button className="nw-btn nw-line px-3 text-base" onClick={() => reset(p.id, "avatar")}>
                     امسح الصورة
@@ -303,6 +312,9 @@ function Players({ c }: { c: NawaClient }) {
                 )}
                 <button className="nw-btn nw-line px-3 text-base" onClick={() => reset(p.id, "name")}>
                   امسح الاسم
+                </button>
+                <button className={`nw-btn nw-line px-3 text-base ${p.muted ? "" : "text-bad"}`} onClick={() => edit(p.id, { mute: !p.muted })}>
+                  {p.muted ? "اسمح له بالشات" : "امنعه من الشات"}
                 </button>
               </span>
             </li>

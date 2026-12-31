@@ -117,7 +117,7 @@ function Shell({ children, bare }: { children: React.ReactNode; bare?: boolean }
       <div className="mx-auto max-w-3xl">
         {!bare && (
           <a href="/" className="mb-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-white/85 hover:text-white">
-            <ChevronRight className="h-5 w-5" aria-hidden /> ألعاب نوى
+            <ChevronRight className="h-5 w-5" aria-hidden /> قائمة الألعاب
           </a>
         )}
         {children}

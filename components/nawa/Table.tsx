@@ -2,7 +2,7 @@
 import confetti from "canvas-confetti";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Bot, CircleHelp, DoorOpen, Layers, Loader2, LogOut, RotateCcw, Shuffle, Trophy, WifiOff, X } from "lucide-react";
+import { Bot, CircleHelp, Layers, LayoutGrid, Loader2, LogOut, MessageCircle, RotateCcw, Shuffle, Trophy, WifiOff, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type NawaClient, type Snapshot, useCountdown } from "@/lib/nawa/client";
 import { playEvent } from "@/lib/nawa/events";
@@ -11,7 +11,6 @@ import { addResult } from "@/lib/nawa/stats";
 import type { BoardProps, Room } from "@/lib/nawa/types";
 import { sounds } from "@/lib/sound";
 import Avatar from "./Avatar";
-import Chat from "./Chat";
 import { Rules } from "./GamePage";
 import Shell from "./Shell";
 import { t } from "@/lib/nawa/i18n";
@@ -40,6 +39,7 @@ export const SEAT_COLORS: Record<string, string[]> = {
 };
 
 export default function Table({ c, s, room }: { c: NawaClient; s: Snapshot; room: Room }) {
+  const router = useRouter();
   const g = gameMeta(room.game)!;
   const Board = BOARDS[room.game];
   const over = room.phase === "over";
@@ -89,8 +89,8 @@ export default function Table({ c, s, room }: { c: NawaClient; s: Snapshot; room
   }, [over, room.round]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Shell s={{ ...s, lobby: null }} wide slim>
-      <div className="mx-auto flex max-w-4xl flex-col gap-3 pb-24">
+    <Shell s={{ ...s, lobby: null }} wide slim onBack={() => (over ? router.push("/") : setQuit(true))}>
+      <div className="mx-auto flex max-w-4xl flex-col gap-3 pb-4">
         <div className="flex items-center gap-2">
           <h1 className="font-display text-2xl leading-none">{t(g.name)}</h1>
           <span className="text-sm text-on/85">
@@ -100,9 +100,6 @@ export default function Table({ c, s, room }: { c: NawaClient; s: Snapshot; room
           <span className="flex-1" />
           <button className="grid h-11 w-11 cursor-pointer place-items-center rounded-xl bg-on/10 hover:bg-on/20" aria-label={t("طريقة اللعب")} onClick={() => setHelp(true)}>
             <CircleHelp className="h-5 w-5" aria-hidden />
-          </button>
-          <button className="grid h-11 w-11 cursor-pointer place-items-center rounded-xl bg-on/10 hover:bg-on/20" aria-label={t("مغادرة اللعبة")} onClick={() => (over ? c.leave() : setQuit(true))}>
-            <DoorOpen className="h-5 w-5" aria-hidden />
           </button>
         </div>
         <Seats c={c} room={room} />
@@ -114,23 +111,39 @@ export default function Table({ c, s, room }: { c: NawaClient; s: Snapshot; room
         {over && <Result c={c} room={room} />}
         {room.view && <Board view={room.view} room={room} my={my && !me?.auto} act={c.act} />}
       </div>
-      <Chat c={c} room={room} />
       {help && (
         <Modal title={t("طريقة لعب {0}", t(g.name))} onClose={() => setHelp(false)}>
           <Rules g={g} />
         </Modal>
       )}
       {quit && (
-        <Modal title={t("تغادر اللعبة؟")} onClose={() => setQuit(false)}>
+        <Modal title={t("ترجع لقائمة الألعاب؟")} onClose={() => setQuit(false)}>
           <p className="mt-2 leading-relaxed text-soft">
+            {room.kind === "bot" ? t("لعبتك تنتظرك، وترجع لها من أعلى القائمة.") : t("مكانك محفوظ والوقت مستمر، وترجع للعبة من أعلى القائمة.")}{" "}
+            {t("إذا انسحبت:")}{" "}
             {room.kind === "bot" ? t("تنتهي هذه الجولة.") : room.seats.length === 2 ? t("يفوز خصمك بهذه الجولة.") : t("يكمل الكمبيوتر عنك، وما تقدر ترجع لهذه الجولة.")}
           </p>
-          <div className="mt-5 flex gap-2">
-            <button className="nw-btn nw-gold flex-1" onClick={() => setQuit(false)}>
+          <div className="mt-5 grid gap-2">
+            <button
+              className="nw-btn nw-gold"
+              onClick={() => {
+                setQuit(false);
+                router.push("/");
+              }}
+            >
+              <LayoutGrid className="h-5 w-5" aria-hidden />{" "}{t("قائمة الألعاب")}
+            </button>
+            <button className="nw-btn nw-line" onClick={() => setQuit(false)}>
               {t("أكمل اللعب")}
             </button>
-            <button className="nw-btn nw-line" onClick={() => c.leave()}>
-              <LogOut className="h-5 w-5" aria-hidden />{" "}{t("غادر")}
+            <button
+              className="nw-btn text-bad hover:bg-bad/10"
+              onClick={() => {
+                c.leave();
+                router.push("/");
+              }}
+            >
+              <LogOut className="h-5 w-5" aria-hidden />{" "}{t("انسحب من اللعبة")}
             </button>
           </div>
         </Modal>
@@ -142,7 +155,9 @@ export default function Table({ c, s, room }: { c: NawaClient; s: Snapshot; room
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    ref.current?.showModal();
+    const d = ref.current;
+    d?.showModal();
+    return () => d?.close(); // Next يخفي الصفحة السابقة ولا يزيلها، فتبقى النافذة تحجب الصفحة الجديدة
   }, []);
   return (
     <dialog
@@ -182,6 +197,7 @@ function Seats({ c, room }: { c: NawaClient; room: Room }) {
             aria-current={on || undefined}
             className={`relative min-w-0 overflow-hidden rounded-xl px-2 py-2 transition sm:px-3 ${on ? "bg-cream text-coal" : "bg-raise text-on"}`}
           >
+            {x.acc && i !== room.you && <button className="absolute inset-0 z-10 cursor-pointer rounded-xl" aria-label={t("تحدث مع {0}", x.name)} onClick={() => c.openThread(x.acc!)} />}
             <div className="flex items-center gap-1.5 font-bold">
               {x.av ? (
                 <span className={`shrink-0 rounded-full p-0.5 ${n > 2 ? "max-sm:hidden" : ""}`} style={{ background: colors?.[i] }}>
@@ -192,6 +208,7 @@ function Seats({ c, room }: { c: NawaClient; room: Room }) {
               <span className="truncate">{i === room.you ? t("أنت") : x.name}</span>
               {(x.bot || x.auto) && <Bot className={`h-4 w-4 shrink-0 ${n > 2 && !x.auto ? "max-sm:hidden" : ""}`} aria-label={t("كمبيوتر")} />}
               {!x.on && <WifiOff className="h-4 w-4 shrink-0" aria-label={t("غير متصل")} />}
+              {x.acc && i !== room.you && <MessageCircle className={`h-4 w-4 shrink-0 ${n > 3 ? "max-sm:hidden" : ""}`} aria-hidden />}
               {i === partner && <span className={`shrink-0 text-xs ${on ? "text-coal/75" : "text-on/85"}`}>{t("شريكك")}</span>}
             </div>
             <div className={`flex flex-wrap items-center gap-x-2 text-sm sm:gap-x-3 ${on ? "text-coal/75" : "text-on/85"}`}>
