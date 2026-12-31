@@ -1,7 +1,7 @@
 "use client";
 import { ALL_LETTERS, CATEGORIES, HARD_LETTERS, normalize, startsWithLetter } from "./arabic";
 import { offlineCheck } from "./validate";
-import { neededFinishers } from "./scoring";
+import { neededFinishers, standings } from "./scoring";
 import { sounds } from "./sound";
 import { connect, type Transport } from "./transport";
 import type { Check, GameState, Msg, RoundRecord, Settings } from "./types";
@@ -130,6 +130,23 @@ export class Engine {
   private send(msg: Msg) {
     this.net?.send(msg);
   }
+  private myAv() {
+    try {
+      return localStorage.getItem("nawa_avatar") || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  /** الحساب جهز بعد دخول الغرفة: نرسل صورته */
+  shareAv() {
+    const av = this.myAv();
+    const me = this.S?.players[this.myId];
+    if (!av || !me || me.av === av) return;
+    if (this.isHost()) {
+      me.av = av;
+      this.broadcast();
+    } else this.send({ t: "hello", d: { name: this.myName, av } });
+  }
   private broadcast() {
     if (!this.isHost() || !this.S) return;
     this.S.v++;
@@ -161,7 +178,7 @@ export class Engine {
       phase: "lobby",
       settings: { rounds: 5, time: 120, hardOff: true, finishers: 0 },
       chat: [],
-      players: { [this.myId]: { name: this.myName, joinedAt: Date.now() } },
+      players: { [this.myId]: { name: this.myName, joinedAt: Date.now(), av: this.myAv() } },
       order: [this.myId],
       rounds: [],
       used: [],
@@ -277,7 +294,7 @@ export class Engine {
       // المعرّف القديم لهذا الجهاز في هذه الغرفة (لو انقفل المتصفح وانفتح من جديد)
       const m = this.room ? readRooms()[this.room] : undefined;
       const prev = m && m.id !== this.myId ? m.id : undefined;
-      this.send({ t: "hello", d: { name: this.myName, prev } });
+      this.send({ t: "hello", d: { name: this.myName, prev, av: this.myAv() } });
     }
   }
 
@@ -415,6 +432,8 @@ export class Engine {
           this.toast(`انضم ${name} 👋`);
         }
       } else this.applyName(from, name);
+      const av = m.d?.av;
+      if (S.players[from] && typeof av === "string" && /^(p:\d{1,2}|u:[\w-]{1,40}\.\w{3,4})$/.test(av)) S.players[from].av = av;
       this.broadcast();
     } else if (m.t === "draft") {
       const r = this.currentRound();
@@ -748,6 +767,8 @@ export class Engine {
   endGame() {
     if (!this.isHost() || !this.S) return;
     this.S.phase = "final";
+    const st = standings(this.S);
+    this.S.winners = st.filter((x) => x.total > 0 && x.total === st[0].total && x.timeMs === st[0].timeMs).map((x) => x.id);
     this.broadcast();
   }
 

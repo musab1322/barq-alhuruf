@@ -15,7 +15,7 @@ export default function Display({ e }: { e: Engine }) {
   const S = e.S;
   const r = e.currentRound();
   return (
-    <div className="fixed inset-0 overflow-auto bg-[radial-gradient(circle_at_10%_0%,#7c3aed_0,transparent_45%),radial-gradient(circle_at_100%_100%,#f97316_0,transparent_40%),linear-gradient(160deg,#1e1b4b,#0f172a)] text-white">
+    <div dir="rtl" lang="ar" className="fixed inset-0 overflow-auto bg-[radial-gradient(circle_at_10%_0%,#7c3aed_0,transparent_45%),radial-gradient(circle_at_100%_100%,#f97316_0,transparent_40%),linear-gradient(160deg,#1e1b4b,#0f172a)] text-white">
       <div className="mx-auto flex min-h-full max-w-[1600px] flex-col gap-6 p-6 lg:p-10">
         <TopBar e={e} />
         {!S ? (

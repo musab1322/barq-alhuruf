@@ -3,6 +3,7 @@ export type Phase = "lobby" | "playing" | "closing" | "results" | "final";
 export interface Player {
   name: string;
   joinedAt: number;
+  av?: string; // صورة حسابه في ألعاب نوى
 }
 
 export interface Finisher {
@@ -52,11 +53,12 @@ export interface GameState {
   rounds: RoundRecord[];
   used: string[];
   chat?: ChatMsg[];
+  winners?: string[]; // عند النهاية، لاحتساب النقاط في الخادم
 }
 
 export type Msg =
   | { t: "state"; d: GameState }
-  | { t: "hello"; d: { name: string; prev?: string } }
+  | { t: "hello"; d: { name: string; prev?: string; av?: string } }
   | { t: "finish"; d: { round: number; elapsedMs: number; main: string[]; extra: string[] } }
   | { t: "draft"; d: { round: number; main: string[]; extra: string[] } }
   | { t: "sync" }

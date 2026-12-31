@@ -1,4 +1,5 @@
 "use client";
+import { session } from "./nawa/account";
 import type { Msg } from "./types";
 
 /**
@@ -43,8 +44,9 @@ export function connect(room: string, myId: string, h: Handlers, local: boolean)
     const sock = new WebSocket(wsUrl());
     ws = sock;
     joined = false;
-    sock.onopen = () => {
-      sock.send(JSON.stringify({ t: "join", room: `insan-${room}`, id: myId }));
+    sock.onopen = async () => {
+      const { token } = await session();
+      if (sock.readyState === 1) sock.send(JSON.stringify({ t: "join", room: `insan-${room}`, id: myId, device: token }));
     };
     sock.onmessage = (e) => {
       let m: { t: string; msg?: Msg; from?: string; ids?: string[] };
