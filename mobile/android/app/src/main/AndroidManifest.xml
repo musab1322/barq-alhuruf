@@ -28,6 +28,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${nawaHost}" />
+                <data android:host="${nawaOldHost}" />
                 <data android:pathPrefix="/play/" />
                 <data android:path="/barq" />
                 <data android:path="/settings" />

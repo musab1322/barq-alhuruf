@@ -4,7 +4,7 @@ import { cpSync, rmSync } from "node:fs";
 
 // ارفعه مع كل نسخة ترفعها للمتاجر. الخادم يقارنه بـ MIN_APP في server/api.mjs
 const APP_VERSION = "1";
-const SITE = process.env.NAWA_URL || "https://barq-alhuruf-cvst5j.cranl.net";
+const SITE = process.env.NAWA_URL || "https://games.nawa-ai.sa";
 
 const here = import.meta.dirname;
 const run = (cmd, cwd, env = {}) => execSync(cmd, { cwd, stdio: "inherit", env: { ...process.env, ...env } });

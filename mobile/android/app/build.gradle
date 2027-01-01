@@ -15,7 +15,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode((System.getenv("NAWA_BUILD") ?: "1").toInteger())
         versionName "1.0"
-        manifestPlaceholders = [nawaHost: "barq-alhuruf-cvst5j.cranl.net"]
+        manifestPlaceholders = [nawaHost: "games.nawa-ai.sa", nawaOldHost: "barq-alhuruf-cvst5j.cranl.net"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

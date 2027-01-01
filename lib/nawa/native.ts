@@ -1,6 +1,6 @@
 "use client";
 // داخل تطبيق الجوال (مجلد mobile/) يضيف Capacitor الكائن window.Capacitor قبل الصفحة. في المتصفح لا يعمل شيء هنا.
-import { site } from "./site";
+import { OLD_HOST, site } from "./site";
 
 type Bridge = { isNativePlatform?: () => boolean };
 
@@ -33,7 +33,7 @@ function openLink(url?: string) {
   if (!url) return;
   const u = new URL(url);
   const path = u.pathname + u.search;
-  if (u.host === new URL(site()).host && path !== location.pathname + location.search) location.href = path;
+  if ([new URL(site()).host, OLD_HOST].includes(u.host) && path !== location.pathname + location.search) location.href = path;
 }
 
 /** نسخة ثانية من رمز الحساب في تخزين التطبيق، لأن الجوال قد يمسح تخزين الصفحات إذا امتلأ */

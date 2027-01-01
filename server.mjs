@@ -7,6 +7,7 @@ import { createServer } from "node:http";
 import next from "next";
 import { createApi } from "./server/api.mjs";
 import { createHub } from "./server/hub.mjs";
+import { createMove } from "./server/move.mjs";
 import { autosave, dir, load, persistent } from "./server/persist.mjs";
 import { createRelay } from "./server/relay.mjs";
 import { createStore } from "./server/store.mjs";
@@ -24,7 +25,8 @@ const relay = createRelay({ store, onScore: (acc) => hub.refresh(acc) });
 // HUB_SPEED للاختبار فقط: 0.05 يسرّع المهل 20 مرة
 const hub = createHub({ relayHas: relay.has, saved: load(), store, speed: Number(process.env.HUB_SPEED) || 1 });
 autosave(hub);
-const api = createApi({ store, hub, adminKey: process.env.ADMIN_KEY, mediaMax: (Number(process.env.MEDIA_MAX_MB) || 2048) * 1024 * 1024 });
+const move = createMove({ to: process.env.NEW_SITE, from: process.env.OLD_SITE });
+const api = createApi({ store, arrive: move.arrive, hub, adminKey: process.env.ADMIN_KEY, mediaMax: (Number(process.env.MEDIA_MAX_MB) || 2048) * 1024 * 1024 });
 const sockets = { "/ws": relay.wss, "/hub": hub.wss };
 
 for (const wss of Object.values(sockets))
@@ -87,7 +89,7 @@ function cors(req, res) {
 }
 
 const server = createServer((req, res) => {
-  if (cors(req, res)) return;
+  if (cors(req, res) || move.leave(req, res)) return;
   if (req.url === "/healthz") {
     res.writeHead(200, { "content-type": "text/plain" });
     res.end(persistent ? "ok storage=volume" : "ok storage=temporary");
