@@ -13,3 +13,6 @@ xcrun simctl launch "$phone" com.nawagames.app
 sleep 25
 xcrun simctl io "$phone" screenshot mobile/shots/ios-home.png
 xcrun simctl spawn "$phone" launchctl list | grep com.nawagames.app
+# اتصال مفتوح بعد 25 ثانية هو WebSocket الألعاب: الصفحة حُمّلت وعملت داخل التطبيق
+lsof -nP -iTCP:3000 -sTCP:ESTABLISHED | tee /tmp/conns
+grep -qi webkit /tmp/conns
