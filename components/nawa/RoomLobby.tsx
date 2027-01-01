@@ -6,6 +6,7 @@ import type { GameMeta, Room } from "@/lib/nawa/types";
 import Avatar from "./Avatar";
 import { Choice } from "./GamePage";
 import { t } from "@/lib/nawa/i18n";
+import { site } from "@/lib/nawa/site";
 
 /** صالة الانتظار الموحدة: غرفة خاصة أو مطابقة مع مجهولين */
 export default function RoomLobby({ c, room, g }: { c: NawaClient; room: Room; g: GameMeta }) {
@@ -13,7 +14,7 @@ export default function RoomLobby({ c, room, g }: { c: NawaClient; room: Room; g
   const pub = room.kind === "public";
   const left = useCountdown(c, room.waitUntil);
   const n = room.seats.length;
-  const url = typeof window === "undefined" ? "" : location.origin + roomPath(room.game, room.code);
+  const url = typeof window === "undefined" ? "" : site() + roomPath(room.game, room.code);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);

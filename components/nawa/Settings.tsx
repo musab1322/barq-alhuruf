@@ -7,7 +7,9 @@ import { api, type Me, shrink } from "@/lib/nawa/account";
 import { type NawaClient, parseCode, type Snapshot, useNawa } from "@/lib/nawa/client";
 import { pointsText } from "@/lib/nawa/games";
 import { t } from "@/lib/nawa/i18n";
+import { forget } from "@/lib/nawa/native";
 import { type Lang, setLang, setTheme, type Theme, useLang, useTheme } from "@/lib/nawa/prefs";
+import { site } from "@/lib/nawa/site";
 import Avatar, { PRESETS } from "./Avatar";
 import Shell from "./Shell";
 
@@ -22,6 +24,7 @@ export default function Settings() {
             <Profile key={s.me?.id} c={c} s={s} />
             <Look />
             <Move c={c} s={s} />
+            {s.me && <Remove c={c} />}
           </>
         ) : (
           <>
@@ -130,6 +133,51 @@ function Profile({ c, s }: { c: NawaClient; s: Snapshot }) {
   );
 }
 
+/** حذف الحساب من داخل التطبيق شرط في المتاجر */
+function Remove({ c }: { c: NawaClient }) {
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (location.hash === "#delete") box.current?.scrollIntoView({ block: "center" });
+  }, []);
+  const go = async () => {
+    setBusy(true);
+    try {
+      await api("DELETE", "profile");
+      try {
+        for (const k of ["nawa_token", "insan_name", "nawa_avatar", "insan_rooms", "nawa_stats"]) localStorage.removeItem(k);
+        sessionStorage.clear();
+      } catch {}
+      await forget("nawa_token");
+      location.href = "/";
+    } catch (e) {
+      c.toast((e as Error).message, "error");
+      setBusy(false);
+    }
+  };
+  return (
+    <section ref={box} id="delete" className="nw-panel space-y-3">
+      <h2 className="text-2xl font-black">{t("حذف الحساب")}</h2>
+      <p className="leading-relaxed text-soft">{t("يُحذف اسمك وصورتك ونقاطك ورسائلك وبلاغاتك نهائياً من كل أجهزتك.")}</p>
+      {ask ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("تأكيد الحذف")}>
+          <button className="nw-btn flex-1 bg-rose-700 text-white" disabled={busy} onClick={go}>
+            {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />} {t("نعم، احذف نهائياً")}
+          </button>
+          <button className="nw-btn nw-line flex-1" disabled={busy} onClick={() => setAsk(false)}>
+            {t("لا، أبقِ حسابي")}
+          </button>
+        </div>
+      ) : (
+        <button className="nw-btn nw-line w-full text-bad" onClick={() => setAsk(true)}>
+          {t("حذف الحساب")}
+        </button>
+      )}
+    </section>
+  );
+}
+
 function Segment<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: { id: T; name: string; Icon?: typeof Sun }[] }) {
   return (
     <fieldset>
@@ -213,7 +261,7 @@ function Move({ c, s }: { c: NawaClient; s: Snapshot }) {
     setBusy(true);
     try {
       const m = await api<{ code: string; until: number }>("POST", "move");
-      const url = `${location.origin}/settings?move=${m.code}`;
+      const url = `${site()}/settings?move=${m.code}`;
       setOut({ ...m, url, qr: await QRCode.toDataURL(url, { width: 440, margin: 2 }) });
     } catch (e) {
       setErr((e as Error).message);

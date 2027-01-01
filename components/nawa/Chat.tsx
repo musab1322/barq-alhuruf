@@ -1,9 +1,11 @@
 "use client";
 import { Ban, ChevronRight, Flag, MessageCircle, Send, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ChatTab, NawaClient, Person, Snapshot } from "@/lib/nawa/client";
 import { gameMeta } from "@/lib/nawa/games";
 import { t } from "@/lib/nawa/i18n";
+import { isNative } from "@/lib/nawa/native";
 import Avatar from "./Avatar";
 
 interface Line {
@@ -67,7 +69,8 @@ function Panel({ c, s, tab }: { c: NawaClient; s: Snapshot; tab: ChatTab }) {
   const dm = s.dms.reduce((n, x) => n + x.unread, 0);
   const tabs: { id: ChatTab; name: string; n: number }[] = [
     ...(room ? [{ id: "room" as const, name: t("الغرفة"), n: c.roomUnread() }] : []),
-    { id: "all", name: t("الجميع"), n: 0 },
+    // المتاجر لا تقبل شاتاً مفتوحاً بين مجهولين
+    ...(isNative() ? [] : [{ id: "all" as const, name: t("الجميع"), n: 0 }]),
     { id: "people", name: t("اللاعبون"), n: dm },
   ];
   const lines: Line[] =
@@ -76,7 +79,7 @@ function Panel({ c, s, tab }: { c: NawaClient; s: Snapshot; tab: ChatTab }) {
       : (tab === "all" ? s.all : (s.thread?.list ?? [])).filter((m) => tab !== "all" || !hidden.has(m.from)).map((m) => ({ id: m.id, mine: m.from === s.me?.id, name: m.name, av: m.av, acc: m.from, text: m.text }));
   const say = (text: string) => c.say(text);
   return (
-    <div className="nw-chat fixed inset-x-2 z-40 flex flex-col overflow-hidden rounded-2xl bg-paper text-ink shadow-2xl shadow-black/60 sm:start-auto sm:end-4 sm:w-96" style={box} role="dialog" aria-label={t("الشات")}>
+    <div className="nw-chat fixed inset-x-2 z-40 flex flex-col overflow-hidden rounded-2xl bg-paper text-ink shadow-2xl shadow-black/60 sm:start-auto sm:end-4 sm:w-96" style={{ top: `calc(${box.top}px + env(safe-area-inset-top))`, height: `calc(${box.height}px - env(safe-area-inset-top) - env(safe-area-inset-bottom))` }} role="dialog" aria-label={t("الشات")}>
       {tab === "thread" ? (
         <ThreadHead c={c} s={s} close={close} />
       ) : (
@@ -313,6 +316,12 @@ function NeedName({ c }: { c: NawaClient }) {
         <input id="chat-name" className="nw-input min-h-11 text-base" maxLength={16} autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} />
         <button className="nw-btn nw-gold shrink-0">{t("ابدأ")}</button>
       </div>
+      <p className="text-sm text-soft">
+        {t("باستخدام الشات توافق على شروطه: لا إساءة ولا محتوى غير لائق.")}{" "}
+        <Link href="/privacy" className="font-bold text-accent underline underline-offset-4">
+          {t("الخصوصية والشروط")}
+        </Link>
+      </p>
     </form>
   );
 }

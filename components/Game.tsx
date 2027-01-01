@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ALL_LETTERS, CATEGORIES, HARD_LETTERS } from "@/lib/arabic";
+import { site, SITE } from "@/lib/nawa/site";
 import { allowedLetters, cleanRoom, Engine, isNamedRoom } from "@/lib/engine";
 import { finishRuleText, fmtTime, scoreRound, standings } from "@/lib/scoring";
 import { sounds } from "@/lib/sound";
@@ -116,7 +117,7 @@ function Shell({ children, bare }: { children: React.ReactNode; bare?: boolean }
     <div dir="rtl" lang="ar" className="barq min-h-screen bg-[radial-gradient(circle_at_15%_0%,#7c3aed_0,transparent_45%),radial-gradient(circle_at_100%_100%,#f97316_0,transparent_40%),linear-gradient(160deg,#1e1b4b,#0f172a)] px-4 py-6 text-slate-800">
       <div className="mx-auto max-w-3xl">
         {!bare && (
-          <a href="/" className="mb-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-white/85 hover:text-white">
+          <a data-back href="/" className="mb-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-white/85 hover:text-white">
             <ChevronRight className="h-5 w-5" aria-hidden /> قائمة الألعاب
           </a>
         )}
@@ -444,7 +445,7 @@ function Joining({ e }: { e: Engine }) {
 // ---------- صالة الانتظار ----------
 function Lobby({ e, S }: { e: Engine; S: GameState }) {
   const host = e.isHost();
-  const link = typeof window !== "undefined" ? `${location.origin}${location.pathname}?r=${e.room}${e.local ? "&local=1" : ""}` : "";
+  const link = typeof window !== "undefined" ? `${site()}${location.pathname}?r=${e.room}${e.local ? "&local=1" : ""}` : "";
   const st = S.settings;
   const copy = async () => {
     try {
@@ -474,11 +475,11 @@ function Lobby({ e, S }: { e: Engine; S: GameState }) {
               <Share2 className="h-5 w-5" /> مشاركة
             </button>
           )}
-          <a className={`${btnGhost} flex-1`} href={`${link}&screen=1`} target="_blank" rel="noreferrer">
+          <a className={`web-only ${btnGhost} flex-1`} href={`${link}&screen=1`} target="_blank" rel="noreferrer">
             <Tv className="h-5 w-5" /> شاشة العرض
           </a>
         </div>
-        <p className="mt-2 text-center text-sm text-slate-400">افتح «شاشة العرض» على التلفزيون أو البروجكتر: تعرض الحرف والوقت والنتائج للكل.</p>
+        <p className="web-only mt-2 text-center text-sm text-slate-400">افتح «شاشة العرض» على التلفزيون أو البروجكتر: تعرض الحرف والوقت والنتائج للكل.</p>
         <AiBadge />
         <div className="hidden">
         </div>
@@ -1024,7 +1025,7 @@ function Final({ e, S }: { e: Engine; S: GameState }) {
 function AiBadge() {
   const [st, setSt] = useState<{ aiEnabled: boolean; provider: string | null } | null>(null);
   useEffect(() => {
-    fetch("/api/validate")
+    fetch(`${SITE}/api/validate`)
       .then((r) => r.json())
       .then(setSt)
       .catch(() => {});

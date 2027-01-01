@@ -125,7 +125,7 @@ export default function Uno({ view, room, my, act }: BoardProps<View>) {
             disabled={!canUno}
             onClick={() => act({ type: "uno" })}
           >
-            {t("أونو!")}
+            {t("آخر ورقة!")}
           </button>
         )}
       </div>

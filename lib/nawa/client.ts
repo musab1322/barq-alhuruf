@@ -3,6 +3,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { sounds } from "@/lib/sound";
 import { type Me, remember, session } from "./account";
 import { t } from "./i18n";
+import { isNative } from "./native";
+import { wsSite } from "./site";
 import type { GameId, LobbyInfo, Room } from "./types";
 
 /** اتصال واحد بالخادم (/hub) لكل صفحات المنصة. الواجهة تعرض آخر حالة وصلت وترسل الأوامر فقط. */
@@ -141,7 +143,7 @@ class Client {
 
   private open() {
     if (this.timer) clearTimeout(this.timer);
-    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/hub`);
+    const ws = new WebSocket(`${wsSite()}/hub`);
     this.ws = ws;
     ws.onopen = () => ws.send(JSON.stringify({ t: "hello", token: this.token, device: this.device, name: this.snap.name || undefined }));
     ws.onmessage = (e) => {
@@ -184,7 +186,7 @@ class Client {
         this.set({ me: m.me, name: m.me.name });
         break;
       case "left":
-        this.set({ room: null, ...(this.snap.chat === "room" ? { chat: "all" as const } : {}) });
+        this.set({ room: null, ...(this.snap.chat === "room" ? { chat: isNative() ? ("people" as const) : ("all" as const) } : {}) });
         break;
       case "nojoin":
         this.set({ joinError: t(m.text) });
@@ -260,7 +262,7 @@ class Client {
   openChat(tab?: ChatTab | null) {
     const inRoom = this.snap.room && this.snap.room.kind !== "bot";
     const was = this.snap.chat;
-    if (tab === undefined) tab = inRoom ? "room" : this.snap.dms.some((x) => x.unread) ? "people" : "all";
+    if (tab === undefined) tab = inRoom ? "room" : this.snap.dms.some((x) => x.unread) ? "people" : isNative() ? "people" : "all";
     this.set({ chat: tab, ...(tab === "thread" ? {} : { thread: null }) });
     if (!!was !== !!tab && this.snap.status === "ready") this.raw({ t: "social", on: !!tab });
   }
@@ -315,7 +317,7 @@ class Client {
     this.set({ joinError: null });
   }
   leave() {
-    this.set({ room: null, ...(this.snap.chat === "room" ? { chat: "all" as const } : {}) });
+    this.set({ room: null, ...(this.snap.chat === "room" ? { chat: isNative() ? ("people" as const) : ("all" as const) } : {}) });
     this.send({ t: "leave" });
   }
   act = (a: Record<string, unknown>) => this.send({ t: "act", a });

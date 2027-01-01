@@ -89,6 +89,20 @@ test("نقل الحساب: رمز لمرة واحدة، والنقاط تنضم"
   assert.equal((await call("POST", "move/use", { token: tok("x"), data: { code } })).code, 400);
 });
 
+test("حذف الحساب: يمسح كل شيء ويحرر الجهاز", async () => {
+  const token = tok("del");
+  assert.equal((await call("DELETE", "profile", { token })).code, 401);
+  await call("POST", "profile", { token, data: { name: "راحل" } });
+  const { me } = await call("POST", "avatar", { token, raw: JPEG });
+  store.addScore(me.id, "xo", "public", 10);
+  store.addChat(me.id, null, "سلام");
+  await call("POST", "reports", { token, data: { type: "bug", text: "بلاغ قبل الحذف" } });
+  assert.equal((await call("DELETE", "profile", { token })).code, 200);
+  assert.equal(store.byToken(token), undefined);
+  assert.equal((await call("GET", `avatar/${me.avatar.slice(2)}`)).code, 404);
+  for (const [table, col] of [["scores", "account"], ["chat", "sender"], ["reports", "account"], ["devices", "account"]]) assert.equal(store.db.prepare(`SELECT COUNT(*) c FROM ${table} WHERE ${col} = ?`).get(me.id).c, 0, table);
+});
+
 test("المتصدرون: الفترات بتوقيت الرياض والأسبوع من الأحد", () => {
   const now = Date.parse("2026-12-31T22:30:00Z"); // 1 يناير 2027 الجمعة 01:30 في الرياض
   assert.equal(new Date(periodStart("day", now)).toISOString(), "2026-12-31T21:00:00.000Z");

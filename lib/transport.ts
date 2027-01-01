@@ -1,5 +1,6 @@
 "use client";
 import { session } from "./nawa/account";
+import { wsSite } from "./nawa/site";
 import type { Msg } from "./types";
 
 /**
@@ -25,7 +26,7 @@ export interface Handlers {
 function wsUrl(): string {
   const env = process.env.NEXT_PUBLIC_WS_URL;
   if (env) return env;
-  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
+  return `${wsSite()}/ws`;
 }
 
 export function connect(room: string, myId: string, h: Handlers, local: boolean): Transport {

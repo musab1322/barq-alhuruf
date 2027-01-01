@@ -90,6 +90,14 @@ export function createStore(dir) {
       if (old !== avatar) dropAvatar(old);
     },
     avatarPath,
+    /** حذف نهائي: الحساب ونقاطه ورسائله (بالتبعية) وبلاغاته ومرفقاتها */
+    remove(id) {
+      const a = account(id);
+      if (!a) return;
+      for (const r of q("SELECT id FROM reports WHERE account = ?").all(id)) this.deleteReport(r.id);
+      q("DELETE FROM accounts WHERE id = ?").run(id);
+      dropAvatar(a.avatar);
+    },
 
     // ---------- نقل الحساب ----------
     moveCode(id) {

@@ -49,6 +49,16 @@ setInterval(() => {
 await app.prepare();
 const upgrade = app.getUpgradeHandler();
 
+/** يثبت للمتجرين أن روابط هذا الموقع تخص التطبيق، فتُفتح دعوات الغرف داخله. القيم من README مجلد mobile */
+const APP_ID = "com.nawagames.app";
+const prints = (process.env.ANDROID_CERT_SHA256 || "").split(/[\s,]+/).filter(Boolean);
+const team = process.env.APPLE_TEAM_ID;
+const PATHS = ["/play/*", "/barq", "/settings"];
+const WELL_KNOWN = {
+  ...(prints.length && { "/.well-known/assetlinks.json": [{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: APP_ID, sha256_cert_fingerprints: prints } }] }),
+  ...(team && { "/.well-known/apple-app-site-association": { applinks: { details: [{ appIDs: [`${team}.${APP_ID}`], components: PATHS.map((p) => ({ "/": p })) }] } } }),
+};
+
 /** Next يطلب من شبكة التوزيع حفظ الصفحات سنة، فتبقى النسخة القديمة بعد كل نشر. نطلب التأكد من الخادم كل مرة */
 function fresh(res) {
   const set = res.setHeader;
@@ -64,10 +74,28 @@ function stale(url) {
   return !!m && !existsSync(`.next/static/${m[1]}`);
 }
 
+/** صفحات التطبيق داخل الجوال، فتطلب الخادم من أصل مختلف. الهوية برمز في الطلب لا بالكوكي، فلا يُسمح بالكوكي هنا */
+const APP_ORIGINS = new Set(["https://localhost", "capacitor://localhost", ...(process.env.NAWA_TEST_ORIGIN ? [process.env.NAWA_TEST_ORIGIN] : [])]);
+function cors(req, res) {
+  if (!APP_ORIGINS.has(req.headers.origin) || !/^\/(n|api)\//.test(req.url)) return false;
+  res.setHeader("access-control-allow-origin", req.headers.origin);
+  res.setHeader("vary", "origin");
+  if (req.method !== "OPTIONS") return false;
+  res.writeHead(204, { "access-control-allow-methods": "GET, POST, PUT, DELETE", "access-control-allow-headers": "authorization, content-type, x-nawa", "access-control-max-age": "86400" });
+  res.end();
+  return true;
+}
+
 const server = createServer((req, res) => {
+  if (cors(req, res)) return;
   if (req.url === "/healthz") {
     res.writeHead(200, { "content-type": "text/plain" });
     res.end(persistent ? "ok storage=volume" : "ok storage=temporary");
+    return;
+  }
+  if (Object.hasOwn(WELL_KNOWN, req.url)) {
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "max-age=3600" });
+    res.end(JSON.stringify(WELL_KNOWN[req.url]));
     return;
   }
   if (req.url.startsWith("/n/")) return void api.handle(req, res);

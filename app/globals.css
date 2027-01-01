@@ -62,13 +62,39 @@
   --color-raise2: #13544f;
   --color-warn: #fcd34d;
 }
-[data-wait] body {
+[data-wait] body,
+[data-go] body {
   visibility: hidden;
 }
 
 html,
 body {
   background: var(--color-ground);
+}
+
+/* حواف الشاشة في تطبيق الجوال (الساعة وشريط الإيماءات). القيم صفر في المتصفح العادي */
+.nw {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.barq {
+  padding-top: calc(1.5rem + env(safe-area-inset-top));
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+/* شريط خلف الساعة حتى لا يختلط بها ما يمر تحتها */
+.nw::before,
+.barq::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: env(safe-area-inset-top);
+  background: var(--color-ground);
+}
+.barq::before {
+  background: #1e1b4b;
+}
+[data-native] .web-only {
+  display: none;
 }
 
 @keyframes pop {
