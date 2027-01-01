@@ -8,6 +8,7 @@ import { WebSocket } from "ws";
 import { periodStart } from "../games/points.mjs";
 import { createApi } from "../server/api.mjs";
 import { createHub } from "../server/hub.mjs";
+import { createMove } from "../server/move.mjs";
 import { createRelay } from "../server/relay.mjs";
 import { createStore } from "../server/store.mjs";
 
@@ -274,4 +275,29 @@ test("الشات: عام وخاص، وحظر وتبليغ ومنع من الإد
   a.send({ t: "msg", text: "رجعت" });
   await a.until((m) => m.t === "toast" && /الإدارة/.test(m.text));
   assert.ok(!store.chatAll().some((x) => x.from === a.id));
+});
+
+test("الانتقال لنطاق جديد: الحساب يُقبل من العنوان القديم فقط", () => {
+  const off = createMove({ to: "" });
+  assert.equal(off.leave({}), false);
+  assert.equal(off.arrive, null);
+  const mv = createMove({ to: "https://new.test", from: "https://old.test" });
+  const res = () => ({ writeHead(code, h) { Object.assign(this, { code, h }); }, end(b) { this.b = b; } });
+  const get = (host, url = "/", h = {}) => mv.leave({ method: "GET", url, headers: { host, accept: "text/html", ...h } }, res());
+  assert.equal(get("old.test", "/play/uno?r=123456"), true);
+  assert.equal(get("new.test"), false);
+  assert.equal(get("old.test", "/n/top"), false);
+  assert.equal(get("old.test", "/.well-known/assetlinks.json"), false);
+  assert.equal(get("old.test", "/", { accept: "*/*" }), false);
+  assert.equal(get("old.test", "/", { cookie: "nawa_here=1" }), false);
+  const arrive = (origin, go, data = { nawa_token: tok("mv"), insan_name: "</script>" }) => {
+    const r = res();
+    mv.arrive({ headers: { origin } }, r, new URLSearchParams({ data: JSON.stringify(data), go }).toString());
+    return r.b;
+  };
+  assert.match(arrive("https://old.test", "/play/uno?r=123456"), new RegExp(tok("mv")));
+  assert.match(arrive("https://old.test", "/play/uno?r=123456"), /go="\/play\/uno\?r=123456"/);
+  assert.equal(arrive("https://old.test", "/").split("</script>").length, 2);
+  for (const o of ["https://evil.test", "null", undefined]) assert.ok(!arrive(o, "/").includes(tok("mv")));
+  for (const g of ["https://evil.test/", "//evil.test", "javascript:alert(1)", "http://["]) assert.match(arrive("https://old.test", g), /go="\/"/);
 });

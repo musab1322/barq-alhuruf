@@ -4,6 +4,7 @@
 <dict>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:games.nawa-ai.sa</string>
 		<string>applinks:barq-alhuruf-cvst5j.cranl.net</string>
 	</array>
 </dict>

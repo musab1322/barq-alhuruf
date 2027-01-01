@@ -60,7 +60,7 @@ async function json(req) {
 }
 const cookies = (req) => Object.fromEntries((req.headers.cookie || "").split(/;\s*/).map((x) => x.split("=")).filter((x) => x.length === 2));
 
-export function createApi({ store, hub, adminKey = "", mediaMax = 2048 * MB }) {
+export function createApi({ store, hub, arrive, adminKey = "", mediaMax = 2048 * MB }) {
   // حدود بسيطة في الذاكرة لكل عنوان، وحد عام يحمي من تغيير العنوان
   const hits = new Map();
   const limit = (key, max, ms) => {
@@ -143,6 +143,8 @@ export function createApi({ store, hub, adminKey = "", mediaMax = 2048 * MB }) {
       hub.refresh(a.id);
       return { me: full(store.account(a.id)) };
     },
+    /** لاعب وصل من النطاق القديم (server/move.mjs) */
+    "POST arrive": async (req, res) => (arrive ? arrive(req, res, (await body(req, 256 * 1024)).toString()) : fail(404, "غير موجود")),
     "DELETE profile": async (req, res) => {
       const a = need(req);
       store.remove(a.id);

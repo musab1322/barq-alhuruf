@@ -25,7 +25,7 @@
 متغيرات الخادم في CranL حتى تفتح الروابط التطبيق: `APPLE_TEAM_ID`، و`ANDROID_CERT_SHA256` (بصمة مفتاح التوقيع من Play Console، وبصمة مفتاحك لهواوي، بينهما فاصلة).
 
 ## قبل أول نشر
-1. **النطاق.** حساب اللاعب محفوظ على نطاق الموقع، فتغييره بعد النشر يُخرج اللاعبين من حساباتهم. اختر النطاق النهائي أولاً، ثم غيّره في `build.mjs` و`android/app/build.gradle` و`ios/App/App/App.entitlements`.
+1. **النطاق** `games.nawa-ai.sa`. ابنِ نسخة المتاجر بعد أن يعمل فقط (الخطوات في [specs/005-domain/spec.md](../specs/005-domain/spec.md)). عنوانه في `build.mjs` و`android/app/build.gradle` و`ios/App/App/App.entitlements`. روابط الدعوات القديمة على `cranl.net` تفتح التطبيق أيضاً.
 2. **المعرّف** `com.nawagames.app` لا يتغير بعد النشر. مكانه أيضاً `APP_ID` في `server.mjs`.
 3. جرّب على جوال هواوي حقيقي: يحتاج محرك عرض بإصدار Chrome 111 أو أحدث، وإلا يعرض التطبيق رسالة تحديث.
 

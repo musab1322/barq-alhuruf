@@ -5,9 +5,9 @@
 **الوصف القصير (جوجل وهواوي، 80 حرفاً):** ألعاب جماعية بالعربي: جاكارو ورومي ولوودو وغيرها، مع أصحابك أو ضد الكمبيوتر.
 **الكلمات (آبل، 100 حرف):** جاكارو,رومي,لودو,ورق,حروف,اكس او,العاب جماعية,اصدقاء,غرف,سعودية
 **التصنيف:** ألعاب، ثم ألعاب الطاولة (Board)
-**سياسة الخصوصية:** https://barq-alhuruf-cvst5j.cranl.net/privacy
-**رابط حذف الحساب (جوجل):** https://barq-alhuruf-cvst5j.cranl.net/privacy#delete
-**رابط الدعم:** https://barq-alhuruf-cvst5j.cranl.net/feedback
+**سياسة الخصوصية:** https://games.nawa-ai.sa/privacy
+**رابط حذف الحساب (جوجل):** https://games.nawa-ai.sa/privacy#delete
+**رابط الدعم:** https://games.nawa-ai.sa/feedback
 
 ## الوصف
 سبع ألعاب في مكان واحد، بالعربي وبدون إعلانات.

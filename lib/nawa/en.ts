@@ -492,6 +492,7 @@ export const EN: Record<string, string> = {
   "الخصوصية والشروط": "Privacy and terms",
   "باستخدام الشات توافق على شروطه: لا إساءة ولا محتوى غير لائق.": "By using the chat you agree to its rules: no abuse and no indecent content.",
   "حذف الحساب": "Delete account",
+  "ما عندك حساب محفوظ على هذا الجهاز. إذا كان حسابك على جوال آخر فاحذفه منه، أو انقله إلى هنا أولاً.": "There is no account saved on this device. If your account is on another phone, delete it there, or move it here first.",
   "يُحذف اسمك وصورتك ونقاطك ورسائلك وبلاغاتك نهائياً من كل أجهزتك.": "Your name, picture, points, messages and reports are permanently deleted on all your devices.",
   "تأكيد الحذف": "Confirm deletion",
   "نعم، احذف نهائياً": "Yes, delete forever",
