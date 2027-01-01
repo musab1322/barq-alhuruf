@@ -62,7 +62,8 @@
   --color-raise2: #13544f;
   --color-warn: #fcd34d;
 }
-[data-wait] body {
+[data-wait] body,
+[data-go] body {
   visibility: hidden;
 }
 

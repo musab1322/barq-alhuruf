@@ -1,5 +1,7 @@
 "use client";
 // داخل تطبيق الجوال (مجلد mobile/) يضيف Capacitor الكائن window.Capacitor قبل الصفحة. في المتصفح لا يعمل شيء هنا.
+import { site } from "./site";
+
 type Bridge = { isNativePlatform?: () => boolean };
 
 export const isNative = () => typeof window !== "undefined" && !!(window as unknown as { Capacitor?: Bridge }).Capacitor?.isNativePlatform?.();
@@ -31,7 +33,19 @@ function openLink(url?: string) {
   if (!url) return;
   const u = new URL(url);
   const path = u.pathname + u.search;
-  if (u.host === location.host && path !== location.pathname + location.search) location.href = path;
+  if (u.host === new URL(site()).host && path !== location.pathname + location.search) location.href = path;
+}
+
+/** نسخة ثانية من رمز الحساب في تخزين التطبيق، لأن الجوال قد يمسح تخزين الصفحات إذا امتلأ */
+export async function backup(key: string, value: string) {
+  if (isNative()) await import("@capacitor/preferences").then(({ Preferences }) => Preferences.set({ key, value })).catch(() => {});
+}
+export async function restore(key: string): Promise<string> {
+  if (!isNative()) return "";
+  return import("@capacitor/preferences").then(async ({ Preferences }) => (await Preferences.get({ key })).value || "").catch(() => "");
+}
+export async function forget(key: string) {
+  if (isNative()) await import("@capacitor/preferences").then(({ Preferences }) => Preferences.remove({ key })).catch(() => {});
 }
 
 let ready = false;

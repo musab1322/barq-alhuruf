@@ -43,6 +43,7 @@ await sleep(2000);
 shot("home");
 console.log("webview", await js("navigator.userAgent"));
 assert.equal(await js("typeof navigator.share"), "function", "المشاركة");
+assert.ok(await js(`location.hostname === "localhost"`), "الصفحات من داخل التطبيق");
 console.log("insets", await js(`getComputedStyle(document.querySelector(".nw")).padding`));
 
 await js(`location.href = "/play/xo"`);
@@ -64,13 +65,14 @@ await sleep(1500);
 back();
 await until("زر الرجوع من الرئيسية يصغّر التطبيق", () => !front(), 10);
 
-// بدون خادم: صفحة «ما قدرنا نوصل»
+// بدون إنترنت: الصفحات داخل التطبيق فتفتح، وتخبر اللاعب بالانقطاع
 adb("shell", "am", "force-stop", APP);
 adb("shell", "svc", "wifi", "disable");
 adb("shell", "svc", "data", "disable");
 process.kill(Number(process.env.SERVER_PID));
 await sleep(3000);
 adb("shell", "am", "start", "-n", `${APP}/.MainActivity`);
-await until("صفحة انقطاع الاتصال", () => js(`document.getElementById("title")?.textContent === "ما قدرنا نوصل للألعاب"`));
+await until("الرئيسية بدون إنترنت", () => js(`document.body.innerText.includes("اختر لعبتك") && document.body.innerText.includes("انقطع الاتصال")`));
+assert.ok(await js(`document.fonts.check("20px Lalezar", "ن")`), "الخط محفوظ داخل التطبيق");
 shot("offline");
 console.log("نجحت كل الخطوات");

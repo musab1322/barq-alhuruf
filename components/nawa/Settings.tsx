@@ -7,7 +7,9 @@ import { api, type Me, shrink } from "@/lib/nawa/account";
 import { type NawaClient, parseCode, type Snapshot, useNawa } from "@/lib/nawa/client";
 import { pointsText } from "@/lib/nawa/games";
 import { t } from "@/lib/nawa/i18n";
+import { forget } from "@/lib/nawa/native";
 import { type Lang, setLang, setTheme, type Theme, useLang, useTheme } from "@/lib/nawa/prefs";
+import { site } from "@/lib/nawa/site";
 import Avatar, { PRESETS } from "./Avatar";
 import Shell from "./Shell";
 
@@ -147,6 +149,7 @@ function Remove({ c }: { c: NawaClient }) {
         for (const k of ["nawa_token", "insan_name", "nawa_avatar", "insan_rooms", "nawa_stats"]) localStorage.removeItem(k);
         sessionStorage.clear();
       } catch {}
+      await forget("nawa_token");
       location.href = "/";
     } catch (e) {
       c.toast((e as Error).message, "error");
@@ -258,7 +261,7 @@ function Move({ c, s }: { c: NawaClient; s: Snapshot }) {
     setBusy(true);
     try {
       const m = await api<{ code: string; until: number }>("POST", "move");
-      const url = `${location.origin}/settings?move=${m.code}`;
+      const url = `${site()}/settings?move=${m.code}`;
       setOut({ ...m, url, qr: await QRCode.toDataURL(url, { width: 440, margin: 2 }) });
     } catch (e) {
       setErr((e as Error).message);

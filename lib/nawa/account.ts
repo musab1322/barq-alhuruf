@@ -1,5 +1,7 @@
 "use client";
 import { t } from "./i18n";
+import { backup, restore } from "./native";
+import { APP_VERSION, SITE } from "./site";
 
 /** حساب هذا الجهاز: رمز سري في التخزين المحلي، ونسخة منه في كوكي لا يقرأها إلا الخادم */
 export interface Me {
@@ -13,6 +15,8 @@ export interface Session {
   me: Me | null;
   admin: boolean;
   adminNew: number;
+  /** نسخة التطبيق لم تعد تعمل مع الخادم */
+  old?: boolean;
 }
 const KEY = "nawa_token";
 const read = () => {
@@ -35,7 +39,7 @@ export class ApiError extends Error {
 export async function api<T>(method: string, path: string, body?: object | Blob, signal?: AbortSignal): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(`/n/${path}`, {
+    r = await fetch(`${SITE}/n/${path}`, {
       method,
       signal,
       headers: { "x-nawa": "1", ...(token ? { authorization: `Bearer ${token}` } : {}) },
@@ -53,15 +57,16 @@ let boot: Promise<Session> | null = null;
 /** مرة واحدة لكل صفحة */
 export function session(): Promise<Session> {
   return (boot ||= (async () => {
-    token = read();
+    token = read() || (await restore(KEY));
     let s: Session = { token: "", me: null, admin: false, adminNew: 0 };
     try {
-      s = await api<Session>("POST", "session", { token: token || undefined }, AbortSignal.timeout(4000));
+      s = await api<Session>("POST", "session", { token: token || undefined, app: APP_VERSION }, AbortSignal.timeout(4000));
     } catch {}
     token = s.token || token || Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, "0")).join("");
     try {
       localStorage.setItem(KEY, token);
     } catch {}
+    backup(KEY, token);
     remember(s.me);
     return { ...s, token };
   })());
@@ -83,7 +88,7 @@ export async function ensureAccount(name: string) {
       remember(s.me);
     } catch {}
 }
-export const avatarUrl = (av: string) => `/n/avatar/${av.slice(2)}`;
+export const avatarUrl = (av: string) => `${SITE}/n/avatar/${av.slice(2)}`;
 
 /** يصغّر الصورة على الجهاز قبل الرفع. square يقص المنتصف */
 export async function shrink(file: File, max: number, square = false): Promise<Blob> {

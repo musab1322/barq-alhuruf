@@ -1,5 +1,6 @@
 "use client";
 import { ALL_LETTERS, CATEGORIES, HARD_LETTERS, normalize, startsWithLetter } from "./arabic";
+import { SITE } from "./nawa/site";
 import { offlineCheck } from "./validate";
 import { neededFinishers, standings } from "./scoring";
 import { sounds } from "./sound";
@@ -841,7 +842,7 @@ export class Engine {
 
 async function validate(letter: string, items: { cat: number; answer: string }[]) {
   try {
-    const res = await fetch("/api/validate", {
+    const res = await fetch(`${SITE}/api/validate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ letter, items }),

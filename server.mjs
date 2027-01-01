@@ -74,7 +74,20 @@ function stale(url) {
   return !!m && !existsSync(`.next/static/${m[1]}`);
 }
 
+/** صفحات التطبيق داخل الجوال، فتطلب الخادم من أصل مختلف. الهوية برمز في الطلب لا بالكوكي، فلا يُسمح بالكوكي هنا */
+const APP_ORIGINS = new Set(["https://localhost", "capacitor://localhost", ...(process.env.NAWA_TEST_ORIGIN ? [process.env.NAWA_TEST_ORIGIN] : [])]);
+function cors(req, res) {
+  if (!APP_ORIGINS.has(req.headers.origin) || !/^\/(n|api)\//.test(req.url)) return false;
+  res.setHeader("access-control-allow-origin", req.headers.origin);
+  res.setHeader("vary", "origin");
+  if (req.method !== "OPTIONS") return false;
+  res.writeHead(204, { "access-control-allow-methods": "GET, POST, PUT, DELETE", "access-control-allow-headers": "authorization, content-type, x-nawa", "access-control-max-age": "86400" });
+  res.end();
+  return true;
+}
+
 const server = createServer((req, res) => {
+  if (cors(req, res)) return;
   if (req.url === "/healthz") {
     res.writeHead(200, { "content-type": "text/plain" });
     res.end(persistent ? "ok storage=volume" : "ok storage=temporary");

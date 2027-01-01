@@ -2,7 +2,7 @@
 name: mobile
 on:
   pull_request:
-    paths: ["mobile/**", "lib/nawa/native.ts", ".github/workflows/mobile.yml"]
+    paths: ["mobile/**", "app/**", "components/**", "lib/**", "games/**", "server/**", "server.mjs", "next.config.ts", "package.json", ".github/workflows/mobile.yml"]
   push:
     tags: ["app-v*"]
 permissions:
@@ -27,12 +27,12 @@ jobs:
       - name: بناء التطبيق
         working-directory: mobile
         env: { NAWA_URL: "http://10.0.2.2:3000" }
-        run: npm ci && npx cap sync android && cd android && ./gradlew --no-daemon assembleDebug
+        run: npm ci && node build.mjs && cd android && ./gradlew --no-daemon assembleDebug
       - name: بناء نسخة المتاجر بلا توقيع
         working-directory: mobile
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/test.apk
-          git checkout -- android && npx cap sync android
+          git checkout -- android && node build.mjs
           cd android && ./gradlew --no-daemon assembleDebug bundleRelease
       - name: تفعيل KVM
         run: |
@@ -67,7 +67,7 @@ jobs:
         working-directory: mobile
         env: { NAWA_URL: "http://localhost:3000" }
         run: |
-          npm ci && npx cap sync ios
+          npm ci && node build.mjs
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build | tail -40
           test -d build/Build/Products/Debug-iphonesimulator/App.app
       - name: تشغيل في محاكي آيفون
@@ -97,7 +97,7 @@ jobs:
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "::error::أضف السر ANDROID_KEYSTORE_BASE64"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$NAWA_KEYSTORE"
-          npm ci && npx cap sync android && cd android && ./gradlew --no-daemon bundleRelease assembleRelease
+          (cd .. && npm ci) && npm ci && node build.mjs && cd android && ./gradlew --no-daemon bundleRelease assembleRelease
           rm "$NAWA_KEYSTORE"
       - uses: actions/upload-artifact@v7
         with:
@@ -126,7 +126,7 @@ jobs:
           test -n "$KEY_P8" || { echo "::error::أضف أسرار آبل الأربعة"; exit 1; }
           echo "$KEY_P8" > "$KEY"
           auth=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
-          npm ci && npx cap sync ios
+          (cd .. && npm ci) && npm ci && node build.mjs
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination generic/platform=iOS -archivePath build/App.xcarchive "${auth[@]}" DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION=${{ github.run_number }} archive
           plutil -create xml1 build/export.plist
           plutil -insert method -string app-store-connect build/export.plist

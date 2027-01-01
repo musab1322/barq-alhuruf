@@ -7,6 +7,8 @@ import { cleanName, newId, validToken } from "./store.mjs";
 
 const MB = 1024 * 1024;
 export const LIMITS = { chunk: MB, image: 8 * MB, video: 80 * MB, files: 3, text: 2000 };
+/** أقدم نسخة تطبيق تفهم هذا الخادم (APP_VERSION في mobile/build.mjs). ارفعه فقط إذا كسرت التوافق */
+const MIN_APP = 1;
 const STATUSES = ["new", "doing", "done"];
 const YEAR = 400 * 24 * 3600;
 
@@ -119,7 +121,7 @@ export function createApi({ store, hub, adminKey = "", mediaMax = 2048 * MB }) {
       // nawa_fresh: أي كوكي على الصفحات يجعل شبكة التوزيع تتجاوز النسخ القديمة التي حفظتها قبل إصلاح server.mjs
       res.setHeader("set-cookie", [`nawa_dev=${token}; Path=/n/; Max-Age=${YEAR}; HttpOnly; SameSite=Lax${secure(req)}`, `nawa_fresh=1; Path=/; Max-Age=${YEAR}; SameSite=Lax${secure(req)}`]);
       const admin = isAdmin(req);
-      return { token, me: full(store.byToken(token)) || null, admin, adminNew: admin ? store.reportCounts().new || 0 : 0 };
+      return { old: Number(b.app) < MIN_APP || undefined, token, me: full(store.byToken(token)) || null, admin, adminNew: admin ? store.reportCounts().new || 0 : 0 };
     },
     "POST profile": async (req) => {
       const b = await json(req);

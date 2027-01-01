@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ALL_LETTERS, CATEGORIES, HARD_LETTERS } from "@/lib/arabic";
+import { site, SITE } from "@/lib/nawa/site";
 import { allowedLetters, cleanRoom, Engine, isNamedRoom } from "@/lib/engine";
 import { finishRuleText, fmtTime, scoreRound, standings } from "@/lib/scoring";
 import { sounds } from "@/lib/sound";
@@ -444,7 +445,7 @@ function Joining({ e }: { e: Engine }) {
 // ---------- صالة الانتظار ----------
 function Lobby({ e, S }: { e: Engine; S: GameState }) {
   const host = e.isHost();
-  const link = typeof window !== "undefined" ? `${location.origin}${location.pathname}?r=${e.room}${e.local ? "&local=1" : ""}` : "";
+  const link = typeof window !== "undefined" ? `${site()}${location.pathname}?r=${e.room}${e.local ? "&local=1" : ""}` : "";
   const st = S.settings;
   const copy = async () => {
     try {
@@ -1024,7 +1025,7 @@ function Final({ e, S }: { e: Engine; S: GameState }) {
 function AiBadge() {
   const [st, setSt] = useState<{ aiEnabled: boolean; provider: string | null } | null>(null);
   useEffect(() => {
-    fetch("/api/validate")
+    fetch(`${SITE}/api/validate`)
       .then((r) => r.json())
       .then(setSt)
       .catch(() => {});

@@ -1,7 +1,7 @@
 #!/bin/bash
 # خادم محلي من هذا الفرع ثم اختبار التطبيق عليه
 set -e
-DATA_DIR=$(mktemp -d) node server.mjs > /tmp/server.log 2>&1 &
+NAWA_TEST_ORIGIN=http://localhost DATA_DIR=$(mktemp -d) node server.mjs > /tmp/server.log 2>&1 &
 export SERVER_PID=$!
 timeout 60 bash -c 'until curl -sf localhost:3000/healthz; do sleep 1; done'
 cd mobile

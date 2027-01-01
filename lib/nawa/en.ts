@@ -510,7 +510,6 @@ export const EN: Record<string, string> = {
   "اسمك وصورتك ونقاطك تظهر للاعبين الآخرين.": "Your name, picture and points are visible to other players.",
   "إدارة المنصة ترى البلاغات والرسائل التي يُبلّغ عنها.": "The platform owner sees reports and the messages that are reported.",
   "في برق الحروف تُرسل الكلمات المكتوبة وحدها، بدون اسمك، إلى خدمة ذكاء اصطناعي تتحقق منها.": "In Barq Al-Huruf, only the words you type are sent, without your name, to an AI service that checks them.",
-  "تُحمّل خطوط الصفحة من Google، فيصلها عنوان اتصالك كأي موقع تزوره.": "Page fonts load from Google, which receives your internet address like any site you visit.",
   "شروط الشات": "Chat rules",
   "ممنوع السب والتهديد والمحتوى غير اللائق والتحرش وانتحال الشخصيات وطلب المعلومات الشخصية. لا نتسامح مع أي منها.": "Insults, threats, indecent content, harassment, impersonation and asking for personal information are forbidden. We tolerate none of them.",
   "تقدر تبلّغ عن أي رسالة وتحظر صاحبها من الشات نفسه. نراجع البلاغات، ونحذف الرسائل المخالفة ونمنع أصحابها.": "You can report any message and block its sender from the chat itself. We review reports, delete offending messages and mute their senders.",
@@ -521,5 +520,7 @@ export const EN: Record<string, string> = {
   "تواصل معنا": "Contact us",
   "المسؤول عن المنصة مصعب عبدالعالي العبدالعالي. راسلنا من صفحة البلاغات ويصلك الرد فيها.": "The platform is run by Musab Abdulaali Alabdulaali. Write to us on the feedback page and the reply appears there.",
   "أرسل رسالة": "Send a message",
+  "حدّث التطبيق": "Update the app",
+  "نسختك قديمة ولا تعمل مع الألعاب الحالية. حدّثها من متجر جوالك، وحسابك ونقاطك محفوظة.": "Your version is too old for the current games. Update it from your phone's app store. Your account and points are safe.",
   "آخر تحديث: 1 يناير 2027": "Last updated: 1 January 2027",
 };
