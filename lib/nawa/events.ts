@@ -52,10 +52,10 @@ export function playEvent(room: Room, e: GameEvent): string | null {
       return me(e.seat) ? t("فات دورك") : null;
     case "uno":
       sounds.uno();
-      return me(e.seat) ? t("أونو!") : t("{0}: أونو!", name(e.seat));
+      return me(e.seat) ? t("آخر ورقة!") : t("{0}: آخر ورقة!", name(e.seat));
     case "penalty":
       sounds.hit();
-      return me(e.seat) ? t("نسيت زر أونو! سحبت ورقتين") : t("{0} نسي أونو وسحب ورقتين", name(e.seat));
+      return me(e.seat) ? t("نسيت زر «آخر ورقة»! سحبت ورقتين") : t("{0} نسي زر «آخر ورقة» وسحب ورقتين", name(e.seat));
   }
   return null;
 }

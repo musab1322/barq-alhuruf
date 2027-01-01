@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "ألعاب نوى | Nawa Games", template: "%s | ألعاب نوى" },
-  description: "ألعاب جماعية بالعربي من المتصفح مباشرة: برق الحروف، إكس أو، أربعة في صف، أونو، جاكارو، رومي، ولوودو. مع أصحابك أو مع مجهولين أو ضد الكمبيوتر.",
+  description: "ألعاب جماعية بالعربي من المتصفح مباشرة: برق الحروف، إكس أو، أربعة في صف، ورق الألوان، جاكارو، رومي، ولوودو. مع أصحابك أو مع مجهولين أو ضد الكمبيوتر.",
 };
 
 export const viewport: Viewport = { themeColor: "#08302e", width: "device-width", initialScale: 1 };

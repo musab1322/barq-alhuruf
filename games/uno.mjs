@@ -65,7 +65,7 @@ export default {
     const hand = s.hands[seat];
     if (a.type === "uno") {
       const ok = s.pend?.seat === seat || (hand.length === 2 && s.t === seat && hand.some((c) => playable(s, c)));
-      if (!ok) bad("اضغط أونو لما يبقى معك ورقة واحدة");
+      if (!ok) bad("اضغط «آخر ورقة» لما يبقى معك ورقة واحدة");
       if (s.uno[seat]) return;
       s.uno[seat] = true;
       if (s.pend?.seat === seat) s.pend = null;
