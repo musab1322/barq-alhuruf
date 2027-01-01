@@ -24,7 +24,7 @@ export default function Settings() {
             <Profile key={s.me?.id} c={c} s={s} />
             <Look />
             <Move c={c} s={s} />
-            {s.me && <Remove c={c} />}
+            <Remove c={c} has={!!s.me} />
           </>
         ) : (
           <>
@@ -134,7 +134,7 @@ function Profile({ c, s }: { c: NawaClient; s: Snapshot }) {
 }
 
 /** حذف الحساب من داخل التطبيق شرط في المتاجر */
-function Remove({ c }: { c: NawaClient }) {
+function Remove({ c, has }: { c: NawaClient; has: boolean }) {
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLElement>(null);
@@ -159,8 +159,8 @@ function Remove({ c }: { c: NawaClient }) {
   return (
     <section ref={box} id="delete" className="nw-panel space-y-3">
       <h2 className="text-2xl font-black">{t("حذف الحساب")}</h2>
-      <p className="leading-relaxed text-soft">{t("يُحذف اسمك وصورتك ونقاطك ورسائلك وبلاغاتك نهائياً من كل أجهزتك.")}</p>
-      {ask ? (
+      <p className="leading-relaxed text-soft">{t(has ? "يُحذف اسمك وصورتك ونقاطك ورسائلك وبلاغاتك نهائياً من كل أجهزتك." : "ما عندك حساب محفوظ على هذا الجهاز. إذا كان حسابك على جوال آخر فاحذفه منه، أو انقله إلى هنا أولاً.")}</p>
+      {!has ? null : ask ? (
         <div className="flex flex-wrap gap-2" role="group" aria-label={t("تأكيد الحذف")}>
           <button className="nw-btn flex-1 bg-rose-700 text-white" disabled={busy} onClick={go}>
             {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />} {t("نعم، احذف نهائياً")}
