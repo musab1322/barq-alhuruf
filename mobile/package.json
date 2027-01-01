@@ -1,0 +1,23 @@
+{
+  "name": "nawa-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/share": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "typescript": "^7.1.2"
+  }
+}

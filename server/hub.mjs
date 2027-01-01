@@ -648,6 +648,16 @@ export function createHub({ relayHas = () => false, saved = null, speed = 1, sto
     rooms,
     refresh,
     reloadChat: chat.reload,
+    /** حُذف الحساب: يغادر غرفته وتختفي رسائله عند الباقين */
+    forget(acc) {
+      for (const p of [...people.values()])
+        if (p.acc === acc) {
+          leave(p);
+          Object.assign(p, { acc: null, name: "", av: undefined });
+          pull(p);
+        }
+      chat.reload();
+    },
     /** هذا الجهاز انتقل لحساب آخر */
     relink(device, acc, old) {
       for (const p of people.values())

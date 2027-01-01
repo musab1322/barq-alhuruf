@@ -22,6 +22,7 @@ export default function Settings() {
             <Profile key={s.me?.id} c={c} s={s} />
             <Look />
             <Move c={c} s={s} />
+            {s.me && <Remove c={c} />}
           </>
         ) : (
           <>
@@ -126,6 +127,50 @@ function Profile({ c, s }: { c: NawaClient; s: Snapshot }) {
       <p id="acc-err" role="alert" className={err ? "font-bold text-bad" : "sr-only"}>
         {err}
       </p>
+    </section>
+  );
+}
+
+/** حذف الحساب من داخل التطبيق شرط في المتاجر */
+function Remove({ c }: { c: NawaClient }) {
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (location.hash === "#delete") box.current?.scrollIntoView({ block: "center" });
+  }, []);
+  const go = async () => {
+    setBusy(true);
+    try {
+      await api("DELETE", "profile");
+      try {
+        for (const k of ["nawa_token", "insan_name", "nawa_avatar", "insan_rooms", "nawa_stats"]) localStorage.removeItem(k);
+        sessionStorage.clear();
+      } catch {}
+      location.href = "/";
+    } catch (e) {
+      c.toast((e as Error).message, "error");
+      setBusy(false);
+    }
+  };
+  return (
+    <section ref={box} id="delete" className="nw-panel space-y-3">
+      <h2 className="text-2xl font-black">{t("حذف الحساب")}</h2>
+      <p className="leading-relaxed text-soft">{t("يُحذف اسمك وصورتك ونقاطك ورسائلك وبلاغاتك نهائياً من كل أجهزتك.")}</p>
+      {ask ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("تأكيد الحذف")}>
+          <button className="nw-btn flex-1 bg-rose-700 text-white" disabled={busy} onClick={go}>
+            {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />} {t("نعم، احذف نهائياً")}
+          </button>
+          <button className="nw-btn nw-line flex-1" disabled={busy} onClick={() => setAsk(false)}>
+            {t("لا، أبقِ حسابي")}
+          </button>
+        </div>
+      ) : (
+        <button className="nw-btn nw-line w-full text-bad" onClick={() => setAsk(true)}>
+          {t("حذف الحساب")}
+        </button>
+      )}
     </section>
   );
 }

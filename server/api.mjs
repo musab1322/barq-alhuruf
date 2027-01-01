@@ -141,6 +141,13 @@ export function createApi({ store, hub, adminKey = "", mediaMax = 2048 * MB }) {
       hub.refresh(a.id);
       return { me: full(store.account(a.id)) };
     },
+    "DELETE profile": async (req, res) => {
+      const a = need(req);
+      store.remove(a.id);
+      hub.forget(a.id);
+      res.setHeader("set-cookie", `nawa_dev=; Path=/n/; Max-Age=0; HttpOnly; SameSite=Lax${secure(req)}`);
+      return { ok: true };
+    },
     "POST avatar": async (req) => {
       const a = need(req);
       limit(`av:${a.id}`, 15, 3600e3);

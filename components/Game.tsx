@@ -116,7 +116,7 @@ function Shell({ children, bare }: { children: React.ReactNode; bare?: boolean }
     <div dir="rtl" lang="ar" className="barq min-h-screen bg-[radial-gradient(circle_at_15%_0%,#7c3aed_0,transparent_45%),radial-gradient(circle_at_100%_100%,#f97316_0,transparent_40%),linear-gradient(160deg,#1e1b4b,#0f172a)] px-4 py-6 text-slate-800">
       <div className="mx-auto max-w-3xl">
         {!bare && (
-          <a href="/" className="mb-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-white/85 hover:text-white">
+          <a data-back href="/" className="mb-2 inline-flex min-h-11 items-center gap-1.5 font-bold text-white/85 hover:text-white">
             <ChevronRight className="h-5 w-5" aria-hidden /> قائمة الألعاب
           </a>
         )}
@@ -474,11 +474,11 @@ function Lobby({ e, S }: { e: Engine; S: GameState }) {
               <Share2 className="h-5 w-5" /> مشاركة
             </button>
           )}
-          <a className={`${btnGhost} flex-1`} href={`${link}&screen=1`} target="_blank" rel="noreferrer">
+          <a className={`web-only ${btnGhost} flex-1`} href={`${link}&screen=1`} target="_blank" rel="noreferrer">
             <Tv className="h-5 w-5" /> شاشة العرض
           </a>
         </div>
-        <p className="mt-2 text-center text-sm text-slate-400">افتح «شاشة العرض» على التلفزيون أو البروجكتر: تعرض الحرف والوقت والنتائج للكل.</p>
+        <p className="web-only mt-2 text-center text-sm text-slate-400">افتح «شاشة العرض» على التلفزيون أو البروجكتر: تعرض الحرف والوقت والنتائج للكل.</p>
         <AiBadge />
         <div className="hidden">
         </div>

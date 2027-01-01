@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { sounds } from "@/lib/sound";
 import { type Me, remember, session } from "./account";
 import { t } from "./i18n";
+import { isNative } from "./native";
 import type { GameId, LobbyInfo, Room } from "./types";
 
 /** اتصال واحد بالخادم (/hub) لكل صفحات المنصة. الواجهة تعرض آخر حالة وصلت وترسل الأوامر فقط. */
@@ -260,7 +261,7 @@ class Client {
   openChat(tab?: ChatTab | null) {
     const inRoom = this.snap.room && this.snap.room.kind !== "bot";
     const was = this.snap.chat;
-    if (tab === undefined) tab = inRoom ? "room" : this.snap.dms.some((x) => x.unread) ? "people" : "all";
+    if (tab === undefined) tab = inRoom ? "room" : this.snap.dms.some((x) => x.unread) ? "people" : isNative() ? "people" : "all";
     this.set({ chat: tab, ...(tab === "thread" ? {} : { thread: null }) });
     if (!!was !== !!tab && this.snap.status === "ready") this.raw({ t: "social", on: !!tab });
   }

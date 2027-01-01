@@ -5,6 +5,8 @@ import { ChevronRight, Inbox, MessageSquareWarning, Trophy, Volume2, VolumeX } f
 import { useEffect, useState } from "react";
 import { t } from "@/lib/nawa/i18n";
 import { type Snapshot, useNawa } from "@/lib/nawa/client";
+import { setBars } from "@/lib/nawa/native";
+import { useTheme } from "@/lib/nawa/prefs";
 import { isMuted, setMuted, sounds } from "@/lib/sound";
 import { Mark } from "./Art";
 import Avatar from "./Avatar";
@@ -32,6 +34,8 @@ export function MuteButton() {
 /** table: طاولة اللعب، خضراء في المظهرين وبدون روابط جانبية. onBack: سؤال قبل ترك اللعبة بدل الرجوع مباشرة */
 export default function Shell({ s, children, wide, slim: table, onBack }: { s: Snapshot; children: React.ReactNode; wide?: boolean; slim?: boolean; onBack?: () => void }) {
   const home = usePathname() === "/";
+  const theme = useTheme();
+  useEffect(() => setBars(!!table || document.documentElement.dataset.theme === "dark"), [table, theme]);
   const { c, s: live } = useNawa();
   const back = "flex h-11 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-on/10 ps-2 pe-3.5 font-bold whitespace-nowrap hover:bg-on/20";
   const backIn = (
@@ -44,11 +48,11 @@ export default function Shell({ s, children, wide, slim: table, onBack }: { s: S
       <header className={`mx-auto flex w-full items-center gap-1.5 px-4 sm:gap-2 ${table ? "py-2" : "py-4"} ${wide ? "max-w-6xl" : "max-w-3xl"}`}>
         {!home &&
           (onBack ? (
-            <button className={back} onClick={onBack}>
+            <button data-back className={back} onClick={onBack}>
               {backIn}
             </button>
           ) : (
-            <Link href="/" className={back}>
+            <Link data-back href="/" className={back}>
               {backIn}
             </Link>
           ))}
@@ -100,13 +104,16 @@ export default function Shell({ s, children, wide, slim: table, onBack }: { s: S
           >
             <MessageSquareWarning className="h-5 w-5" aria-hidden /> {t("عندك مشكلة أو اقتراح؟ أرسله لنا")}
           </Link>
+          <Link href="/privacy" className="mb-2 flex min-h-11 items-center justify-center underline underline-offset-4">
+            {t("الخصوصية والشروط")}
+          </Link>
           <p>
             {t("برمجة وتصميم الأستاذ")} <span className="font-bold text-on">{t("مصعب عبدالعالي العبدالعالي")}</span>
           </p>
           <p>{t("جميع الحقوق محفوظة © 2026")}</p>
         </footer>
       )}
-      <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
         {s.toasts.map((x) => (
           <div
             key={x.id}
