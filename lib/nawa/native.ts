@@ -4,9 +4,14 @@ type Bridge = { isNativePlatform?: () => boolean };
 
 export const isNative = () => typeof window !== "undefined" && !!(window as unknown as { Capacitor?: Bridge }).Capacitor?.isNativePlatform?.();
 
+/** أندرويد بمحرك أقدم من 140: الساعة فوق شريط داكن من التطبيق نفسه، لا فوق الصفحة */
+const framed = () => Number(/; wv\).*Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 999) < 140;
+
 /** لون ساعة الجوال وبطاريته: فاتح فوق الصفحات الداكنة */
-export function setBars(dark: boolean) {
-  if (isNative()) import("@capacitor/core").then(({ SystemBars, SystemBarsStyle }) => SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light })).catch(() => {});
+export function setBars(page: boolean) {
+  if (!isNative()) return;
+  const dark = page || framed();
+  import("@capacitor/core").then(({ SystemBars, SystemBarsStyle }) => SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light })).catch(() => {});
 }
 
 /** زر الرجوع في أندرويد: يغلق المفتوح، ثم يضغط زر الرجوع الظاهر في الصفحة (وهو يسأل أثناء اللعب)، ثم يصغّر التطبيق */

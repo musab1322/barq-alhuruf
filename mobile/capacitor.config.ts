@@ -14,7 +14,7 @@ const config: CapacitorConfig = {
   server: { url: TEST || `https://${HOST}`, cleartext: !!TEST, errorPath: "offline.html" },
   android: { minWebViewVersion: 111, minHuaweiWebViewVersion: 12 },
   ios: { contentInset: "never" },
-  plugins: { SystemBars: { insetsHandling: "native", initialViewportFitValueHint: "cover" } },
+  plugins: { SystemBars: { insetsHandling: "native", initialViewportFitValueHint: "cover", style: "DARK" } },
 };
 
 export default config;

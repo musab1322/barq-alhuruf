@@ -54,6 +54,7 @@ await sleep(1500);
 shot("game");
 back();
 await until("زر الرجوع يسأل أثناء اللعب", () => js(`!!document.querySelector("dialog[open]")`), 10);
+await sleep(1000);
 shot("back");
 back();
 await until("زر الرجوع يغلق السؤال", () => js(`!document.querySelector("dialog[open]")`), 10);
